@@ -99,16 +99,11 @@ export function PlaylistHero({
         </>
       )}
 
-      <LinearGradient
-        {...TOP_SCRIM}
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { height: TOP_SCRIM_HEIGHT, bottom: undefined }]}
-      />
-      <LinearGradient
-        {...BOTTOM_SCRIM}
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { height: BOTTOM_SCRIM_HEIGHT, top: undefined }]}
-      />
+      {/* Anchored explicitly rather than by overriding `absoluteFill` with `undefined`:
+          that leaves both `top` and `bottom` set, and a box with all three is
+          over-constrained, so the bottom scrim painted from the top down. */}
+      <LinearGradient {...TOP_SCRIM} pointerEvents="none" style={styles.topScrim} />
+      <LinearGradient {...BOTTOM_SCRIM} pointerEvents="none" style={styles.bottomScrim} />
 
       <View
         className="px-screen absolute left-0 right-0 flex-row items-center justify-between"
@@ -144,3 +139,14 @@ export function PlaylistHero({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  topScrim: { position: 'absolute', left: 0, right: 0, top: 0, height: TOP_SCRIM_HEIGHT },
+  bottomScrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: BOTTOM_SCRIM_HEIGHT,
+  },
+});
