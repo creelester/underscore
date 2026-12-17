@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -11,6 +11,7 @@ import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { GRAD_HERO } from '@/lib/gradients';
 import { SPLASH } from '@/lib/theme';
 import { useTheme } from '@/lib/use-theme';
+import { useViewportSize } from '@/lib/use-viewport-size';
 
 /** Prototype's 44px column padding plus the lockup block's 69px offset. Shared with the
  *  boot overlay so the mark does not move when the overlay fades. */
@@ -75,7 +76,7 @@ function fadeStops(outer: number) {
 export function SplashBackdrop({ zoom }: { zoom?: SharedValue<number> }) {
   const { scheme } = useTheme();
   const splash = SPLASH[scheme];
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useViewportSize();
 
   const fadeOuter = FADE_INNER + FADE_BAND * height;
 

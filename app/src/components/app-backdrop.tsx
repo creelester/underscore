@@ -1,8 +1,9 @@
 import { useId } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { APP_BACKGROUND } from '@/lib/theme';
+import { useViewportSize } from '@/lib/use-viewport-size';
 import { useTheme } from '@/lib/use-theme';
 
 /**
@@ -17,7 +18,7 @@ import { useTheme } from '@/lib/use-theme';
  */
 export function AppBackdrop() {
   const { scheme } = useTheme();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useViewportSize();
   const { ground, blotches } = APP_BACKGROUND[scheme];
 
   // Gradient ids are document-global on web and a stack keeps two backdrops mounted, so

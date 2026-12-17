@@ -5,7 +5,6 @@ import { useRef, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
-  useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -18,6 +17,7 @@ import { ProgressDots } from '@/components/ui/progress-dots';
 import { Text } from '@/components/ui/text';
 import { moodGradient } from '@/lib/gradients';
 import { useTheme } from '@/lib/use-theme';
+import { useViewportSize } from '@/lib/use-viewport-size';
 
 /**
  * Onboarding screen 2 — three swipeable, always skippable pages, each a heading, a
@@ -53,7 +53,7 @@ const PAGES: readonly {
 export default function HowItWorksScreen() {
   const insets = useSafeAreaInsets();
   const { shadows } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useViewportSize();
 
   // Every file under app/ is addressable, so a reload or deep link can open this screen
   // directly. Arriving from the splash leaves something to go back to; arriving directly
