@@ -76,8 +76,9 @@ export const CONTENT_GAP = 22;
 /**
  * The web-only phone shell. Device artwork rather than type, so these are explicit
  * pixels instead of scale tokens — `radius` is the handset's corner, not a surface's.
- * `width`/`height` are the logical viewport the design was drawn for; the frame appears
- * only once the window can hold it, and below that the app runs full-bleed.
+ * `width`/`height` are the logical viewport the design was drawn for, and the frame keeps
+ * them whatever the window does, scaling itself to fit. Below the minimums there is no
+ * room to stand a phone on a page, so the app runs full-bleed instead.
  */
 export const DEVICE_FRAME = {
   width: 390,
@@ -87,7 +88,7 @@ export const DEVICE_FRAME = {
   /** Clearance kept between the handset and the window edge. */
   margin: 32,
   minWindowWidth: 900,
-  minWindowHeight: 700,
+  minWindowHeight: 600,
 } as const;
 
 /** Motion tokens. `EASE_STANDARD` is the design's cubic-bezier(.32,.72,0,1). */
