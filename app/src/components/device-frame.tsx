@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { DEVICE_FRAME, PALETTE, SPLASH } from '@/lib/theme';
@@ -21,6 +21,14 @@ const OUTER_HEIGHT = DEVICE_FRAME.height + DEVICE_FRAME.bezel * 2;
 export function DeviceFrame({ children }: { children: ReactNode }) {
   const { scheme, shadows } = useTheme();
   const { width, height } = useWindowDimensions();
+
+  // Hands over from the first-paint rules in `global.css`, which stand in for this
+  // component until the bundle boots. Runs on mount whether or not the frame is drawn:
+  // once React owns the layout, those rules must stop applying at any width.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    document.documentElement.setAttribute('data-frame-ready', '');
+  }, []);
 
   const framed =
     Platform.OS === 'web' &&
