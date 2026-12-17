@@ -109,9 +109,10 @@ Set on the Railway service:
 | `DATABASE_URL` | from the Postgres plugin |
 | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
 | `BETTER_AUTH_URL`, `APP_ORIGIN` | both the service's own `https://` domain |
-| `ANTHROPIC_API_KEY` | |
+| `ANTHROPIC_API_KEY` | `env.ts` refuses to boot without it |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | |
+| `GOOGLE_BOOKS_API_KEY` | optional, but unset means Google rate-limits by IP — and every reader shares Railway's |
 | `RESEND_API_KEY`, `EMAIL_FROM` | `env.ts` refuses to boot without the pair |
 | `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD` | the shared demo account; empty disables the button |
 | `EXPO_PUBLIC_API_URL` | the same public origin — **inlined at export time**, so it must be set during the build, not just at runtime |

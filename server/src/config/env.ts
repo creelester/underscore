@@ -59,6 +59,12 @@ const EnvSchema = z
   .refine((e) => e.NODE_ENV !== "production" || (!!e.RESEND_API_KEY && !!e.EMAIL_FROM), {
     path: ["RESEND_API_KEY"],
     message: "RESEND_API_KEY and EMAIL_FROM are both required in production",
+  })
+  // Without it the server boots fine and fails only once a reader taps generate, which is
+  // the one place nothing reports the misconfiguration back.
+  .refine((e) => e.NODE_ENV !== "production" || !!e.ANTHROPIC_API_KEY, {
+    path: ["ANTHROPIC_API_KEY"],
+    message: "ANTHROPIC_API_KEY is required in production",
   });
 
 const parsed = EnvSchema.safeParse({ ...process.env, NODE_ENV });
