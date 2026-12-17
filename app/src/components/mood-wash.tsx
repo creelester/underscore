@@ -1,9 +1,10 @@
 import { type Mood } from '@underscore/shared';
 import { useId } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Defs, LinearGradient, Mask, Rect, Stop } from 'react-native-svg';
 
 import { moodGradient } from '@/lib/gradients';
+import { useViewportSize } from '@/lib/use-viewport-size';
 
 const TOP = -58;
 const HEIGHT = 392;
@@ -20,7 +21,7 @@ const FADE = [
 export function MoodWash({ moods }: { moods: readonly Mood[] }) {
   const { colors, locations, start, end } = moodGradient(moods);
   // Sizes below are in pixels: a percentage on an `Svg` with no `viewBox` renders nothing.
-  const { width } = useWindowDimensions();
+  const { width } = useViewportSize();
 
   // Ids are document-global on web, where two screens stay mounted — as in `AppBackdrop`.
   const instance = useId().replace(/:/g, '');
