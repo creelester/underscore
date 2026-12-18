@@ -97,3 +97,42 @@
     --ink-faint: 274.3 14.6% 53.1%;
   }
 }
+
+/*
+ * The device frame's first paint, web only.
+ *
+ * `DeviceFrame` decides by measuring the window, and the static export has no window to
+ * measure — so every load painted the phone layout stretched across the viewport until
+ * the bundle booted, around 800ms in development. These rules put the handset's geometry
+ * in the pre-rendered HTML so the first paint is already right, and stop applying the
+ * moment the real frame mounts and sets `data-frame-ready`.
+ *
+ * Geometry is `DEVICE_FRAME` in `app/src/lib/theme.ts`; the two grounds are
+ * `SPLASH[scheme].ground`. Keep them in step — this is the one place those values are
+ * repeated, because CSS cannot read them.
+ */
+@media (min-width: 900px) and (min-height: 600px) {
+  html:not([data-frame-ready]) body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #fdefe0;
+  }
+
+  html:not([data-frame-ready]) #root {
+    flex: 0 0 auto;
+    width: 390px;
+    /* 88px is the frame's 32px margin plus its 12px bezel, top and bottom. */
+    height: min(844px, calc(100vh - 88px));
+    border-radius: 36px;
+    overflow: hidden;
+    /* The bezel, drawn as a ring so no extra element is needed before React runs. */
+    box-shadow: 0 0 0 12px #0b0410;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-frame-ready]) body {
+      background-color: #1f0f2a;
+    }
+  }
+}

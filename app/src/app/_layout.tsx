@@ -26,6 +26,7 @@ import {
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { DeviceFrame } from '@/components/device-frame';
 import { AnimatedSplashOverlay } from '@/components/splash-overlay';
 import { useSession } from '@/lib/auth-client';
 import { queryClient } from '@/lib/query-client';
@@ -89,41 +90,50 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <ThemeProvider value={NAV_THEME[scheme]}>
           <StatusBar style={isLight ? 'dark' : 'light'} />
-          <AnimatedSplashOverlay />
-          {!isPending && fontsLoaded && (
-            <Stack screenOptions={{ headerShown: false }}>
-              {/* One entry guards every signed-in screen: `(app)` is the auth boundary as
-                  a directory, so a new screen cannot ship reachable by forgetting to name
-                  it here. The name is Expo Router's own, hence the stuttering path. */}
-              <Stack.Protected guard={!!session}>
-                <Stack.Screen name='(app)' />
-              </Stack.Protected>
+          {/* Web-only presentation; on native and narrow web it renders its children
+              unchanged. `PortalHost` moves inside it so a sheet is clipped to the phone
+              rather than thrown across the page. */}
+          <DeviceFrame>
+            <AnimatedSplashOverlay />
+            {!isPending && fontsLoaded && (
+              <Stack screenOptions={{ headerShown: false }}>
+                {/* One entry guards every signed-in screen: `(app)` is the auth boundary
+                    as a directory, so a new screen cannot ship reachable by forgetting to
+                    name it here. The name is Expo Router's own, hence the stuttering
+                    path. */}
+                <Stack.Protected guard={!!session}>
+                  <Stack.Screen name='(app)' />
+                </Stack.Protected>
 
-              {/* `splash` is first, making it this group's fallback: `/` and a sign-out
-                  both settle there. Reordering silently moves where signed-out visitors
-                  land. Both forms fade rather than slide, because the splash grows its
-                  record to fill the viewport first and a slide would cross that frame
-                  rather than come out of it. */}
-              <Stack.Protected guard={!session}>
-                <Stack.Screen name='splash' />
-                <Stack.Screen
-                  name='how-it-works'
-                  options={{ animation: 'fade' }}
-                />
-                <Stack.Screen
-                  name='connect-music'
-                  options={{ animation: 'fade' }}
-                />
-                <Stack.Screen name='login' options={{ animation: 'fade' }} />
-                <Stack.Screen name='sign-up' options={{ animation: 'fade' }} />
-                <Stack.Screen
-                  name='reset-password'
-                  options={{ animation: 'fade' }}
-                />
-              </Stack.Protected>
-            </Stack>
-          )}
-          <PortalHost />
+                {/* `splash` is first, making it this group's fallback: `/` and a sign-out
+                    both settle there. Reordering silently moves where signed-out visitors
+                    land. Both forms fade rather than slide, because the splash grows its
+                    record to fill the viewport first and a slide would cross that frame
+                    rather than come out of it. */}
+                <Stack.Protected guard={!session}>
+                  <Stack.Screen name='splash' />
+                  <Stack.Screen
+                    name='how-it-works'
+                    options={{ animation: 'fade' }}
+                  />
+                  <Stack.Screen
+                    name='connect-music'
+                    options={{ animation: 'fade' }}
+                  />
+                  <Stack.Screen name='login' options={{ animation: 'fade' }} />
+                  <Stack.Screen
+                    name='sign-up'
+                    options={{ animation: 'fade' }}
+                  />
+                  <Stack.Screen
+                    name='reset-password'
+                    options={{ animation: 'fade' }}
+                  />
+                </Stack.Protected>
+              </Stack>
+            )}
+            <PortalHost />
+          </DeviceFrame>
         </ThemeProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>
