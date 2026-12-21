@@ -1,7 +1,9 @@
-import { existsSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import cors from "cors";
 import express from "express";
+import helmet from "helmet";
 import { toNodeHandler } from "better-auth/node";
 import { Pool } from "pg";
 import { auth } from "./lib/auth";
@@ -31,9 +33,51 @@ function dynamicRouteFile(webRoot: string, urlPath: string): string | undefined 
   return template && join(dir, template);
 }
 
+/**
+ * Expo puts `__EXPO_ROUTER_HYDRATE__` in an inline script on every exported page, and
+ * `script-src 'self'` blocks it: the app still runs, but React discards the pre-rendered
+ * HTML and renders from scratch instead of hydrating. Hashed from the export at boot
+ * rather than pinned, so an Expo upgrade that rewrites the snippet cannot quietly cost us
+ * hydration again.
+ */
+function inlineScriptHashes(webRoot: string): string[] {
+  const index = join(webRoot, "index.html");
+  if (!existsSync(index)) return [];
+
+  const html = readFileSync(index, "utf8");
+  const bodies = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)];
+  return bodies.map((m) => `'sha256-${createHash("sha256").update(m[1]).digest("base64")}'`);
+}
+
 export function createApp() {
   const app = express();
   const pool = new Pool({ connectionString: env.DATABASE_URL });
+
+  // The Expo web export, from this same origin because the session cookie has to reach
+  // us: on web the browser holds it, Better Auth marks it SameSite=Lax, and Safari blocks
+  // third-party cookies outright — so a separate web host cannot sign anyone in. Resolved
+  // from this module, not the cwd, and absent in development, where Expo serves the app.
+  const webRoot = join(__dirname, "..", "..", "app", "dist");
+
+  // Helmet's default `img-src 'self' data:` would blank every cover and album tile: every
+  // image here is remote, and both connectors pass the upstream host through untouched.
+  // These three are the hosts in the stored URLs.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          "img-src": [
+            "'self'",
+            "data:",
+            "https://i.scdn.co",
+            "https://books.google.com",
+            "https://books.googleusercontent.com",
+          ],
+          "script-src": ["'self'", ...inlineScriptHashes(webRoot)],
+        },
+      },
+    }),
+  );
 
   app.use(cors({ origin: env.APP_ORIGIN, credentials: true }));
 
@@ -63,11 +107,6 @@ export function createApp() {
     }
   });
 
-  // The Expo web export, from this same origin because the session cookie has to reach
-  // us: on web the browser holds it, Better Auth marks it SameSite=Lax, and Safari blocks
-  // third-party cookies outright — so a separate web host cannot sign anyone in. Resolved
-  // from this module, not the cwd, and absent in development, where Expo serves the app.
-  const webRoot = join(__dirname, "..", "..", "app", "dist");
   if (existsSync(webRoot)) {
     // `extensions` is what resolves /login to login.html, as Expo's own Express example does.
     app.use(express.static(webRoot, { extensions: ["html"] }));
