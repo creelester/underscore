@@ -65,6 +65,14 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  user: {
+    // Confirmed by the account password, or by a fresh session where there is none to
+    // give. `sendDeleteAccountVerification` is deliberately left unset: Better Auth
+    // returns as soon as it sends that mail, so configuring it would stop even a verified
+    // password from deleting anything — and our mail 403s at Resend for every recipient
+    // but the account owner.
+    deleteUser: { enabled: true },
+  },
   // Sign-in is deliberately not gated on this. Verifying is what lets a social provider link
   // into an existing password account: Better Auth refuses that link while the local address
   // is unverified, which is what made Google sign-in fail with `account_not_linked`.

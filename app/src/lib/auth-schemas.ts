@@ -28,8 +28,12 @@ export const verifyCodeSchema = z.object({
 
 export const newPasswordSchema = signUpSchema.pick({ password: true });
 
+// The current password, so no length rule: the account may predate the one above.
+export const deleteAccountSchema = loginSchema.pick({ password: true });
+
 export type LoginValues = z.infer<typeof loginSchema>;
 export type SignUpValues = z.infer<typeof signUpSchema>;
 export type RequestResetValues = z.infer<typeof requestResetSchema>;
 export type VerifyCodeValues = z.infer<typeof verifyCodeSchema>;
 export type NewPasswordValues = z.infer<typeof newPasswordSchema>;
+export type DeleteAccountValues = z.infer<typeof deleteAccountSchema>;
