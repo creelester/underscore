@@ -48,57 +48,61 @@ export default function LoginScreen() {
 
   return (
     <View className='bg-background flex-1'>
-      <SafeAreaView className='px-screen flex-1 justify-center gap-4'>
-        <Text className='text-foreground font-display text-display-md tracking-tight mb-2'>
-          Welcome back.
-        </Text>
-
-        <ControlledInput
-          control={control}
-          name='email'
-          placeholder='Email'
-          autoCapitalize='none'
-          autoComplete='email'
-          keyboardType='email-address'
-        />
-        <ControlledInput
-          control={control}
-          name='password'
-          placeholder='Password'
-          autoComplete='current-password'
-          secureTextEntry
-          onSubmitEditing={handleSubmit(onSubmit)}
-        />
-
-        {errors.root && (
-          <Text className='text-destructive font-body text-body-sm'>
-            {errors.root.message}
+      {/* Padding rides an inner View, not the SafeAreaView: on web it writes its
+          insets as an inline `padding`, which beats any class. */}
+      <SafeAreaView className='flex-1'>
+        <View className='px-screen flex-1 justify-center gap-4'>
+          <Text className='text-foreground font-display text-display-md tracking-tight mb-2'>
+            Welcome back.
           </Text>
-        )}
 
-        <Button
-          size='lg'
-          disabled={isSubmitting}
-          onPress={handleSubmit(onSubmit)}
-        >
-          <Text>Log in</Text>
-        </Button>
-        <Pressable onPress={toReset} style={pressed} className='items-center'>
-          <Text className='text-ink-muted font-body text-body-sm'>
-            Forgot password? <Text className='text-primary'>Reset</Text>
-          </Text>
-        </Pressable>
-        <SocialSignInButtons
-          onError={(message) => setError('root', { message })}
-        />
+          <ControlledInput
+            control={control}
+            name='email'
+            placeholder='Email'
+            autoCapitalize='none'
+            autoComplete='email'
+            keyboardType='email-address'
+          />
+          <ControlledInput
+            control={control}
+            name='password'
+            placeholder='Password'
+            autoComplete='current-password'
+            secureTextEntry
+            onSubmitEditing={handleSubmit(onSubmit)}
+          />
 
-        <View className='items-center'>
-          <Link href='/sign-up' className='mt-2'>
-            <Text className='text-ink-muted font-body text-body-sm second'>
-              Don&apos;t have an account?{' '}
-              <Text className='text-primary'>Sign up</Text>
+          {errors.root && (
+            <Text className='text-destructive font-body text-body-sm'>
+              {errors.root.message}
             </Text>
-          </Link>
+          )}
+
+          <Button
+            size='lg'
+            disabled={isSubmitting}
+            onPress={handleSubmit(onSubmit)}
+          >
+            <Text>Log in</Text>
+          </Button>
+          <Pressable onPress={toReset} style={pressed} className='items-center'>
+            <Text className='text-ink-muted font-body text-body-sm'>
+              Forgot password? <Text className='text-primary'>Reset</Text>
+            </Text>
+          </Pressable>
+          <SocialSignInButtons
+            onError={(message) => setError('root', { message })}
+          />
+
+          <View className='items-center'>
+            <Link href='/sign-up' className='mt-2'>
+              <Text className='text-ink-muted font-body text-body-sm second'>
+                Don&apos;t have an account?{' '}
+                <Text className='text-primary'>Sign up</Text>
+              </Text>
+            </Link>
+          </View>
         </View>
       </SafeAreaView>
     </View>
