@@ -162,7 +162,7 @@ membership. Without it no `.ipa` exists that anyone can install. So iPhone teste
 `app/public/manifest.json` and `app/src/app/+html.tsx` are what make that open without browser
 chrome and carry the right icon — Expo Router emits no manifest of its own. `+html.tsx` wraps
 every exported route, so it reproduces Expo's default root HTML exactly and only adds to it —
-dropping any of what Expo emitted is how you break all 186 e2e tests at once.
+dropping any of what Expo emitted is how you break every e2e test at once.
 
 One caveat worth passing on to testers: a Home Screen web app can hold its own cookie storage,
 separate from Safari's, so someone already signed in may be asked to sign in again inside it.
