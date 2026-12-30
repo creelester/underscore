@@ -10,7 +10,7 @@ AI-powered, mood-matched playlists for books being read. See `docs/specs/2026-07
 - Claude (Anthropic) for mood/genre analysis and track suggestions
 - Google Books API for book metadata
 - Railway for hosting
-- UI: NativeWind 4.2.6 (Tailwind 3.4.17) + react-native-reusables — shadcn/ui proper is web-only. Tokens live in `app/src/global.css`, `app/tailwind.config.js`, `app/src/lib/theme.ts`; gradients are data (`app/src/lib/gradients.ts`) because NativeWind has no gradient classes.
+- UI: NativeWind 4.2.7 (Tailwind 3.4.17) + react-native-reusables — shadcn/ui proper is web-only. Tokens live in `app/src/global.css`, `app/tailwind.config.js`, `app/src/lib/theme.ts`; gradients are data (`app/src/lib/gradients.ts`) because NativeWind has no gradient classes.
 - E2E: Playwright driving the Expo **web** build in Chromium — `playwright.config.ts`, specs in `e2e/`, see `e2e/README.md`. Harness rules (stack isolation, seeding, how specs are written) live in the `e2e-test-writer` agent.
 
 ## Working conventions

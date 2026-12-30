@@ -153,6 +153,26 @@ plainly rather than letting Spotify's own consent screen turn people away unexpl
 There is no App Store or Play Store build. What a tester installs depends on the phone, and
 the two paths are not equivalent.
 
+**Android — the real native app, sideloaded.** `app/eas.json` defines a `preview` profile with
+`"distribution": "internal"`, which builds an `.apk` and hosts it behind a download link:
+
+```sh
+cd app && eas build --platform android --profile preview
+```
+
+Testers open that URL (or scan the QR) on the phone and install; Android asks them once to
+allow installs from the browser. Free-plan builds are low-priority and queue, and cannot incur
+charges. `EXPO_PUBLIC_API_URL` is baked in at build time from the profile's `env`, so an APK is
+pinned to whatever origin that holds — change the domain and every APK has to be rebuilt.
+
+`app.underscore` is both `android.package` and `ios.bundleIdentifier`. It is the domain with
+the hyphen dropped, because Android package segments must be valid Java identifiers and
+`app.under-score` is rejected outright. Changing it later makes Android treat the result as a
+different app that will not upgrade over the old one.
+
+Note that native has no `Try the demo` button — `app/src/app/splash.tsx` gates it to web — so
+Android testers sign up by email and need `RESEND_API_KEY` live to receive the code.
+
 **iPhone — the web app, added to the Home Screen.** Every route to a native iOS install runs
 through the paid Apple Developer Program: ad hoc provisioning needs each tester's UDID
 registered *before* the build and caps at 100 devices a year, and TestFlight needs the same
