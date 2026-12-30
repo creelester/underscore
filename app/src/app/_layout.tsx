@@ -120,6 +120,9 @@ export default function RootLayout() {
                     name='connect-music'
                     options={{ animation: 'fade' }}
                   />
+                  {/* The shareable demo link. In this group, not the guarded one: the
+                      visitor who follows it has no session yet — that is the point. */}
+                  <Stack.Screen name='demo' options={{ animation: 'fade' }} />
                   <Stack.Screen name='login' options={{ animation: 'fade' }} />
                   <Stack.Screen
                     name='sign-up'

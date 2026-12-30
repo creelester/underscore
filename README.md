@@ -151,7 +151,12 @@ plainly rather than letting Spotify's own consent screen turn people away unexpl
 ### The demo account
 
 `Try the demo` signs the reader into one shared account so a visitor reaches a real shelf
-without signing up. The password never leaves the server — the app posts to
+without signing up. `under-score.app/demo` — `underscore://demo` on native — does the same
+thing without the tap, and is the link to share. It is a route of its own rather than
+auto-signing-in everyone who hits the homepage, for two reasons: the homepage has to stay
+reachable for people who want to sign up or use their own account, and `/api/demo-session`
+is rate limited per hour across every reader behind the platform edge, so firing it on the
+landing page would let crawlers and refreshes exhaust it. The password never leaves the server — the app posts to
 `/api/demo-session` and is handed a finished session, because anything in the web bundle is
 public.
 
