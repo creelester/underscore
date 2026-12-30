@@ -148,10 +148,28 @@ plainly rather than letting Spotify's own consent screen turn people away unexpl
 6. Smoke test on Safari specifically; it is the browser most likely to expose a cookie
    mistake, and the whole same-origin decision exists for it.
 
+### Installing on a phone
+
+There is no App Store or Play Store build. What a tester installs depends on the phone, and
+the two paths are not equivalent.
+
+**iPhone — the web app, added to the Home Screen.** Every route to a native iOS install runs
+through the paid Apple Developer Program: ad hoc provisioning needs each tester's UDID
+registered *before* the build and caps at 100 devices a year, and TestFlight needs the same
+membership. Without it no `.ipa` exists that anyone can install. So iPhone testers open
+`https://under-score.app` in Safari and pick Share → Add to Home Screen.
+
+`app/public/manifest.json` and `app/src/app/+html.tsx` are what make that open without browser
+chrome and carry the right icon — Expo Router emits no manifest of its own. `+html.tsx` wraps
+every exported route, so it reproduces Expo's default root HTML exactly and only adds to it —
+dropping any of what Expo emitted is how you break all 186 e2e tests at once.
+
+One caveat worth passing on to testers: a Home Screen web app can hold its own cookie storage,
+separate from Safari's, so someone already signed in may be asked to sign in again inside it.
+
 ### Known follow-ups
 
 - Spotify tokens are stored unencrypted at rest.
-- No `helmet`; the API sets no security headers of its own.
 - An unknown `/api` path 404s as HTML rather than the JSON error envelope, because there is
   no `NOT_FOUND` in the `ErrorCode` enum.
 - Nothing pins which header the rate limiter trusts behind the platform edge. Verify with
