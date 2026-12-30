@@ -8,12 +8,14 @@
     "scheme": "underscore",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "app.underscore",
       "icon": {
         "light": "./assets/ios/light-hero.png",
         "dark": "./assets/ios/dark-hero.png"
       }
     },
     "android": {
+      "package": "app.underscore",
       "adaptiveIcon": {
         "foregroundImage": "./assets/android/dark-hero-foreground.png",
         "backgroundImage": "./assets/android/dark-hero-background.png",
@@ -45,6 +47,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "5a540679-4f7e-4786-a55e-3b022b14e716"
+      }
+    },
+    "owner": "kitten_surimi"
   }
 }
