@@ -1,10 +1,11 @@
-import { defineRailway, project, service } from "railway/iac";
+import { defineRailway, github, project, service } from "railway/iac";
 // This repository manages only its own resources in the environment. Other
 // repositories export their own partial name.
 // See https://docs.railway.com/infrastructure-as-code#multi-repo-projects
 export const partial = "server";
 export default defineRailway(() => {
   const server = service("server", {
+    source: github("creelester/underscore", { branch: "main" }),
     build: { buildCommand: "bun install && bun run --filter server prisma:generate && bun run --filter app build:web", buildEnvironment: "V3", builder: "NIXPACKS" },
     start: "NODE_ENV=production bun run --filter server start",
     healthcheck: "/health",

@@ -92,8 +92,14 @@ the *only* place those commands lived, so the service instance itself held nulls
 one of them until `railway config apply` wrote them in. Deploying past that date on the old
 file would have meant no build command, no start command and no migration step.
 
-The old file also carried `watchPatterns`, which the IaC schema has no equivalent for. Every
-push now redeploys, rather than only pushes touching the server, app or shared packages.
+The service deploys from GitHub. `.railway/railway.ts` pins `source` to this repository's
+`main`, so merging a PR is what ships it. A change to the authoring file itself is the one
+thing a merge does not publish — `railway config apply` does that. `railway up` stays as the
+manual escape hatch, and uploads the current working directory rather than a commit, so it
+ships whichever branch is checked out.
+
+The old file also carried `watchPatterns`, which the IaC schema has no equivalent for. So
+every push to `main` redeploys, not only those touching the server, app or shared packages.
 
 ### Why one service, not two
 
@@ -149,7 +155,9 @@ plainly rather than letting Spotify's own consent screen turn people away unexpl
 2. Register the redirect URIs, and allowlist your own Spotify account under Users Management.
 3. **Set a hard monthly spend cap in the Anthropic console.** Signup is unverified, so this
    is the real backstop against runaway generation cost — it is not enforced in code.
-4. Deploy, and confirm the `preDeployCommand` applied the migrations in the deploy log.
+4. `railway config apply` to publish the configuration and connect the repository — Railway
+   builds `main` straight away. Confirm the `preDeployCommand` applied the migrations in the
+   deploy log. Every later merge into `main` deploys on its own.
 5. Create the demo account through the deployed app — the seed deliberately refuses to run
    with `NODE_ENV=production` — then generate a few playlists as it so the shelf isn't empty.
 6. Smoke test on Safari specifically; it is the browser most likely to expose a cookie
