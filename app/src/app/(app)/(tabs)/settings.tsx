@@ -79,6 +79,16 @@ export default function SettingsScreen() {
           </Button>
         </Link>
       </View>
+
+      {/* Its own screen rather than a confirm sheet here: deleting needs the password
+          typed, and the consequences read, before the destructive control is in reach. */}
+      <View className="flex-row">
+        <Link href="/delete-account" asChild>
+          <Button variant="text" size="sm">
+            <Text className="text-destructive">Delete account</Text>
+          </Button>
+        </Link>
+      </View>
     </ScrollView>
   );
 }
