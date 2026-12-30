@@ -85,8 +85,15 @@ QR code with Expo Go.
 
 ## Deployment
 
-One Railway service serves both the API and the web app. `railway.json` holds the build,
-the migration step and the start command.
+One Railway service serves both the API and the web app. `.railway/railway.ts` holds the
+build, the migration step and the start command, and `railway config apply` pushes it to the
+service. It replaced `railway.json`, which Railway stops reading on 2027-01-01 — and which was
+the *only* place those commands lived, so the service instance itself held nulls for every
+one of them until `railway config apply` wrote them in. Deploying past that date on the old
+file would have meant no build command, no start command and no migration step.
+
+The old file also carried `watchPatterns`, which the IaC schema has no equivalent for. Every
+push now redeploys, rather than only pushes touching the server, app or shared packages.
 
 ### Why one service, not two
 
