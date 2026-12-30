@@ -15,6 +15,7 @@ import { LOCKUP_TOP, SplashBackdrop } from '@/components/splash-backdrop';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useDemoAvailability, useDemoSession } from '@/features/demo/use-demo-session';
+import { useInstallPrompt } from '@/lib/use-install-prompt';
 import { useTheme } from '@/lib/use-theme';
 
 // `PUSH_AT_MS` lands short of `ZOOM_MS` so the pushed screen fades in while the disc is
@@ -34,6 +35,7 @@ export default function SplashScreen() {
   const reduceMotion = useReducedMotion();
   const demoAvailability = useDemoAvailability();
   const demo = useDemoSession();
+  const install = useInstallPrompt();
 
   const zoom = useSharedValue(0);
   const column = useSharedValue(1);
@@ -140,6 +142,13 @@ export default function SplashScreen() {
             {demo.isError && (
               <Text className="text-ink-faint font-body text-body-sm text-center">
                 The demo could not be opened. Try signing in instead.
+              </Text>
+            )}
+            {/* One line rather than the Settings card: iOS offers no install API, and
+                this screen is already three buttons deep. */}
+            {install.state === 'ios' && (
+              <Text className="text-ink-faint font-body text-body-sm text-center">
+                Tap Share, then Add to Home Screen, to install.
               </Text>
             )}
           </View>
