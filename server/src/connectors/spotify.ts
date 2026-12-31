@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { AnchorSuggestion, Track } from "@underscore/shared";
 import { env } from "../config/env";
-import { ApiError } from "../lib/apiError";
+import { ApiError, isApiError } from "../lib/apiError";
 import { createHttpClient } from "../lib/http";
 
 /**
@@ -143,23 +143,42 @@ async function resolveAnchor(anchor: AnchorSuggestion): Promise<Track | null> {
   };
 }
 
+/** `catalogueBlocked` is Spotify refusing the app, which no anchor and no retry clears. */
+export type AnchorResolution = { tracks: Track[]; catalogueBlocked: boolean };
+
 /**
  * Resolved tracks in anchor order, misses dropped. Deduplicated by track id: Claude
  * repeats itself across 20 suggestions, and two anchors can resolve to one recording.
+ *
+ * A refusal ends the run rather than propagating: the caller ships Claude's list
+ * unresolved instead, which is a playlist a reader can still read and play elsewhere.
  */
-export async function resolveAnchors(anchors: AnchorSuggestion[]): Promise<Track[]> {
-  const resolved: (Track | null)[] = [];
+export async function resolveAnchors(anchors: AnchorSuggestion[]): Promise<AnchorResolution> {
+  const resolved: Track[] = [];
+  let catalogueBlocked = false;
 
-  for (let start = 0; start < anchors.length; start += SEARCH_CONCURRENCY) {
+  for (let start = 0; start < anchors.length && !catalogueBlocked; start += SEARCH_CONCURRENCY) {
     const batch = anchors.slice(start, start + SEARCH_CONCURRENCY);
-    resolved.push(...(await Promise.all(batch.map(resolveAnchor))));
+    // Settled, not all: a refusal mid-batch must not discard what resolved beside it.
+    for (const outcome of await Promise.allSettled(batch.map(resolveAnchor))) {
+      if (outcome.status === "rejected") {
+        if (!isApiError(outcome.reason) || outcome.reason.code !== "SPOTIFY_APP_BLOCKED") {
+          throw outcome.reason;
+        }
+        catalogueBlocked = true;
+      } else if (outcome.value) {
+        resolved.push(outcome.value);
+      }
+    }
   }
 
   const seen = new Set<string>();
-  return resolved.filter((track): track is Track => {
-    const id = track?.spotifyTrackId;
+  const tracks = resolved.filter((track) => {
+    const id = track.spotifyTrackId;
     if (!id || seen.has(id)) return false;
     seen.add(id);
     return true;
   });
+
+  return { tracks, catalogueBlocked };
 }
