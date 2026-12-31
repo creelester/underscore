@@ -1,11 +1,11 @@
 import { Navigator } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBackdrop } from '@/components/app-backdrop';
 import { ScreenFade } from '@/components/screen-fade';
 import { APP_TABS, TabBar, TabBarButton } from '@/components/ui/tab-bar';
+import { useTopInset } from '@/lib/use-top-inset';
 
 /**
  * The three tabs — Play / Library / Settings. Headless `expo-router/ui` tabs
@@ -38,7 +38,7 @@ export default function TabsLayout() {
  * would replay the enter animation and tear the tab screens down around every push.
  */
 function TabsContent() {
-  const insets = useSafeAreaInsets();
+  const topInset = useTopInset();
   const { state } = Navigator.useContext();
   const focusedTab = state.routes[state.index].name;
 
@@ -46,7 +46,7 @@ function TabsContent() {
     <View
       className="px-screen flex-1"
       style={{
-        paddingTop: insets.top + 6,
+        paddingTop: topInset + 6,
         // The tab bar below already applies the inset.
         paddingBottom: 20,
       }}>
