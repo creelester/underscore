@@ -12,13 +12,53 @@ export const ANCHOR_COUNT = 30;
 export type FixtureAnchor = { artist: string; title: string };
 
 /** Invented names, like the book titles: a live Spotify would resolve none of them. */
-export const FIXTURE_ANCHORS: FixtureAnchor[] = Array.from(
-  { length: ANCHOR_COUNT },
-  (_, index) => ({
-    artist: `Fixture Ensemble ${index + 1}`,
-    title: `Fixture Movement ${index + 1}`,
-  }),
-);
+function anchorSet(label: string): FixtureAnchor[] {
+  return Array.from({ length: ANCHOR_COUNT }, (_, index) => ({
+    artist: `${label} Ensemble ${index + 1}`,
+    title: `${label} Movement ${index + 1}`,
+  }));
+}
+
+export const FIXTURE_ANCHORS = anchorSet("Fixture");
+
+/**
+ * The book whose catalogue lookups a spec can have Spotify refuse, and the anchors the
+ * fixture's Claude suggests for it alone.
+ *
+ * Its own set because the refusal is matched on these names. The fixture server is one
+ * process shared by every worker, so a refusal keyed on nothing would 403 whichever
+ * other generation happened to be in flight beside the spec that asked for it.
+ */
+export const REFUSED_BOOK_ID = "e2e-cinder";
+export const REFUSED_ANCHORS = anchorSet("Refused");
+
+/** The anchors the fixture answers an anchor request about `googleBooksId` with. */
+export function anchorsForBook(googleBooksId?: string): FixtureAnchor[] {
+  return googleBooksId === REFUSED_BOOK_ID ? REFUSED_ANCHORS : FIXTURE_ANCHORS;
+}
+
+/** Spotify's own words when the account owning the app has no Premium, as plain text. */
+export const PREMIUM_REFUSAL = "Active premium subscription required for the owner of the app";
+
+const refusedKeys = new Set(REFUSED_ANCHORS.map(({ artist, title }) => `${artist}|${title}`));
+
+let refusesCatalogue = false;
+
+/**
+ * Whether catalogue search refuses `REFUSED_BOOK_ID`'s anchors, as the control surface in
+ * `upstream-server.ts` sets it. Lives here rather than in `spotify-user.ts` because what
+ * scopes it is the anchors above; a spec reads and writes it over HTTP, so the copy this
+ * module has inside a Playwright worker is inert.
+ */
+export const spotifyCatalogue = {
+  refuse(refused: boolean) {
+    refusesCatalogue = refused;
+  },
+
+  refuses({ artist, title }: FixtureAnchor) {
+    return refusesCatalogue && refusedKeys.has(`${artist}|${title}`);
+  },
+};
 
 /** `search()` in server/src/connectors/spotify.ts sends field filters, not free text. */
 const SEARCH_QUERY = /^track:"(?<title>[^"]*)" artist:"(?<artist>[^"]*)"$/;

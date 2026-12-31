@@ -10,6 +10,8 @@
 
 import type { Genre } from "@underscore/shared";
 
+import { REFUSED_BOOK_ID } from "./tracks";
+
 /** The wire values, lowercase, exactly as `MOODS` in packages/shared/src/moodProfile.ts. */
 export type FixtureMood =
   | "cozy"
@@ -185,6 +187,30 @@ export const FIXTURE_BOOKS: FixtureBook[] = [
       mood: ["haunting", "tense"],
       pacing: "steady",
       summary: "A quiet place keeping a loud secret, and everyone rehearsing their part.",
+    },
+  },
+  {
+    // The one book the fixture's Claude answers with `REFUSED_ANCHORS`, so a spec can have
+    // catalogue search refuse this generation and no other. Off the shared shelf, and no
+    // word of it matches a term another spec searches.
+    googleBooksId: REFUSED_BOOK_ID,
+    title: "Cinder Lake Variations",
+    authors: ["Odile Marchetti"],
+    categories: ["Fiction / Literary / General"],
+    displayGenre: "Literary",
+    description:
+      "A piano tuner spends a winter in a shuttered resort, playing the same eight bars to an empty ballroom.",
+    publishedDate: "2022-10-04",
+    publishedYear: "2022",
+    pageCount: 268,
+    publisher: "Meridian House",
+    language: "en",
+    playlistName: "Unplayed Variations",
+    analysis: {
+      genre: ["Literary fiction"],
+      mood: ["haunting", "dreamy"],
+      pacing: "slow",
+      summary: "Repetition as devotion, and a cold room that keeps answering back.",
     },
   },
 ];
