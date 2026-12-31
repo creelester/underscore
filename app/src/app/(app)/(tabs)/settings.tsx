@@ -1,17 +1,19 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Link } from 'expo-router';
-import { useMemo } from 'react';
+import { Link, type Href } from 'expo-router';
+import { useMemo, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import AppleMusicIcon from '@/assets/images/apple-music-icon.svg';
 import SpotifyIcon from '@/assets/images/spotify-icon.svg';
+import { DemoNotice } from '@/components/demo-notice';
 import { InstallHint } from '@/components/install-hint';
 import { SettingsRow, SettingsSection } from '@/components/settings-row';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { VerifyEmailCard } from '@/components/verify-email-card';
+import { useIsDemo } from '@/features/account/use-me';
 import { useBookshelf } from '@/features/bookshelf/use-bookshelf';
 import { useDisconnectSpotify } from '@/features/music-connector/use-disconnect-spotify';
 import { useLinkSpotify } from '@/features/music-connector/use-link-spotify';
@@ -30,6 +32,9 @@ const DIAGONAL = angleToPoints(135);
 export default function SettingsScreen() {
   const user = useSessionUser();
   const { isLight } = useTheme();
+  // Everything the demo turns off writes to the account every visitor shares. What only
+  // touches this device — the theme switch, the install hint — stays live.
+  const isDemo = useIsDemo();
 
   return (
     <ScrollView
@@ -40,12 +45,16 @@ export default function SettingsScreen() {
         Settings
       </Text>
 
+      {isDemo && <DemoNotice />}
+
       {user && <Profile name={user.name} />}
-      {user && !user.emailVerified && <VerifyEmailCard email={user.email} />}
+      {/* Hidden rather than disabled in the demo: a visitor cannot reach that inbox, so
+          confirming is a task they can never finish. */}
+      {user && !user.emailVerified && !isDemo && <VerifyEmailCard email={user.email} />}
 
       <SettingsSection label="Connected">
         {/* Cristina's call: the services' own marks, where the design has gradient discs. */}
-        <SpotifyRow />
+        <SpotifyRow isDemo={isDemo} />
         <SettingsRow
           dimmed
           title="Apple Music"
@@ -76,23 +85,47 @@ export default function SettingsScreen() {
         <Button variant="secondary" size="sm" onPress={() => authClient.signOut()}>
           <Text>Sign out</Text>
         </Button>
-        <Link href="/change-password" asChild>
-          <Button variant="secondary" size="sm">
+        <AccountLink href="/change-password" isDemo={isDemo}>
+          <Button variant="secondary" size="sm" disabled={isDemo}>
             <Text>Reset password</Text>
           </Button>
-        </Link>
+        </AccountLink>
       </View>
 
       {/* Its own screen rather than a confirm sheet here: deleting needs the password
           typed, and the consequences read, before the destructive control is in reach. */}
       <View className="flex-row">
-        <Link href="/delete-account" asChild>
-          <Button variant="text" size="sm">
+        <AccountLink href="/delete-account" isDemo={isDemo}>
+          <Button variant="text" size="sm" disabled={isDemo}>
             <Text className="text-destructive">Delete account</Text>
           </Button>
-        </Link>
+        </AccountLink>
       </View>
     </ScrollView>
+  );
+}
+
+/**
+ * A route button that is genuinely unreachable in the demo. The disabled `Button` inside is
+ * not enough on its own: `Link asChild` renders an anchor on web whose `href` stays live
+ * under a plain `disabled`, the same way `TabTrigger`'s does. Dropping the link is what
+ * makes it inert.
+ */
+function AccountLink({
+  href,
+  isDemo,
+  children,
+}: {
+  href: Href;
+  isDemo: boolean;
+  children: ReactNode;
+}) {
+  if (isDemo) return <>{children}</>;
+
+  return (
+    <Link href={href} asChild>
+      {children}
+    </Link>
   );
 }
 
@@ -136,7 +169,7 @@ function Profile({ name }: { name: string }) {
 }
 
 /** The design shows the Spotify account's address; we store none, so this says state instead. */
-function SpotifyRow() {
+function SpotifyRow({ isDemo }: { isDemo: boolean }) {
   const status = useMusicConnectorStatus();
   const link = useLinkSpotify();
   const disconnect = useDisconnectSpotify();
@@ -159,7 +192,7 @@ function SpotifyRow() {
           <Button
             variant="secondary"
             size="sm"
-            disabled={isBusy}
+            disabled={isBusy || isDemo}
             onPress={() => (isLinked ? disconnect.mutate() : link.mutate())}>
             <Text>{isLinked ? 'Disconnect' : 'Connect'}</Text>
           </Button>

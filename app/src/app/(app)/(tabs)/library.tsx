@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/book-cover';
+import { DemoLimitNote } from '@/components/demo-notice';
 import { EmptyLibrary } from '@/components/empty-library';
 import {
   LibraryRow,
@@ -19,6 +20,7 @@ import {
   MIN_QUERY_LENGTH,
   useBookSearch,
 } from '@/features/books/use-book-search';
+import { useIsAtDemoLimit } from '@/features/demo/use-demo-session';
 import { bookMetaLine } from '@/lib/book-display';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useTheme } from '@/lib/use-theme';
@@ -73,6 +75,7 @@ export default function LibraryScreen() {
   const settled = useDebouncedValue(trimmed, SEARCH_DEBOUNCE_MS);
 
   const bookshelf = useBookshelf();
+  const isAtDemoLimit = useIsAtDemoLimit();
   const saved = useMemo(() => {
     const playlists = bookshelf.data ?? [];
     const needle = trimmed.toLowerCase();
@@ -214,11 +217,16 @@ export default function LibraryScreen() {
         )}
       </ScrollView>
 
-      {/* Ungated, where the prototype shows this only on no-match: scoring by hand is a
-          standing option, not a consolation for a failed search. */}
+      {/* Ours, not the design's: the server refuses a second demo score, so the control goes
+          off here rather than at the end of the mood flow. */}
+      {isAtDemoLimit && <DemoLimitNote />}
+
+      {/* Ungated otherwise, where the prototype shows this only on no-match: scoring by hand
+          is a standing option, not a consolation for a failed search. */}
       <Button
         variant='secondary'
         size='lg'
+        disabled={isAtDemoLimit}
         onPress={() =>
           // The query seeds the title: what the catalogue missed is what they are holding.
           router.push({ pathname: '/score-by-hand', params: { title: trimmed } })
