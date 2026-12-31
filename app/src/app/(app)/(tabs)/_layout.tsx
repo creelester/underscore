@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppBackdrop } from '@/components/app-backdrop';
 import { ScreenFade } from '@/components/screen-fade';
 import { APP_TABS, TabBar, TabBarButton } from '@/components/ui/tab-bar';
+import { useBookshelf } from '@/features/bookshelf/use-bookshelf';
 import { useTopInset } from '@/lib/use-top-inset';
 
 /**
@@ -14,6 +15,12 @@ import { useTopInset } from '@/lib/use-top-inset';
  * the same bar for itself with `AppTabBar`.
  */
 export default function TabsLayout() {
+  const bookshelf = useBookshelf();
+  // Ours, not the design's, which has no disabled tab: Play has nothing behind it until
+  // something is scored. On `isSuccess` rather than on falsy data, so the tab starts live
+  // and only dims once the shelf is known empty.
+  const isShelfEmpty = bookshelf.isSuccess && bookshelf.data.length === 0;
+
   return (
     <Tabs>
       <TabsContent />
@@ -22,7 +29,11 @@ export default function TabsLayout() {
         <TabBar>
           {APP_TABS.map(({ name, href, label, icon }) => (
             <TabTrigger key={name} name={name} href={href} asChild>
-              <TabBarButton label={label} icon={icon} />
+              <TabBarButton
+                label={label}
+                icon={icon}
+                disabled={name === 'now' && isShelfEmpty}
+              />
             </TabTrigger>
           ))}
         </TabBar>

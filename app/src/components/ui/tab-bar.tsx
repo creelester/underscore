@@ -59,7 +59,12 @@ export const TabBarButton = forwardRef<
   const color = isFocused ? theme.primary : theme.inkFaint;
 
   return (
-    <Pressable ref={ref} role="tab" aria-selected={isFocused} {...props} style={styles.item}>
+    <Pressable
+      ref={ref}
+      role="tab"
+      aria-selected={isFocused}
+      {...props}
+      style={[styles.item, props.disabled && styles.spent]}>
       <Icon size={26} strokeWidth={1.8} color={color} />
       <Text
         style={{ color }}
@@ -84,6 +89,10 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 6,
   },
+  // Ours: the design has no disabled tab. `opacity` matches `Button`'s `opacity-50`;
+  // `pointerEvents` is what actually stops it, because `TabTrigger` renders an anchor on
+  // web and a bare `disabled` leaves its `href` live.
+  spent: { opacity: 0.5, pointerEvents: 'none' },
 });
 
 /**
