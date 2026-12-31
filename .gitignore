@@ -30,5 +30,8 @@ server/prisma/migrations/dev.db
 # Agent worktrees — a checkout per agent, and never ours to commit.
 .claude/worktrees/
 
+# Railway's local undo snapshot for the Config-as-Code cutover, not shared state.
+.railway/.cac-migration.json
+
 # macOS
 .DS_Store

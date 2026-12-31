@@ -11,18 +11,20 @@ export default function ResetPasswordScreen() {
 
   return (
     <View className="bg-background flex-1">
-      <SafeAreaView className="px-screen flex-1 justify-center gap-4">
-        <PasswordResetFlow
-          email={email}
-          onDone={() => router.replace('/login')}
-        />
+      <SafeAreaView className="flex-1">
+        <View className="px-screen flex-1 justify-center gap-4">
+          <PasswordResetFlow
+            email={email}
+            onDone={() => router.replace('/login')}
+          />
 
-        <View className="items-center">
-          <Link href="/login" className="mt-2">
-            <Text className="text-ink-muted font-body text-body-sm">
-              Remembered it? <Text className="text-primary">Log in</Text>
-            </Text>
-          </Link>
+          <View className="items-center">
+            <Link href="/login" className="mt-2">
+              <Text className="text-ink-muted font-body text-body-sm">
+                Remembered it? <Text className="text-primary">Log in</Text>
+              </Text>
+            </Link>
+          </View>
         </View>
       </SafeAreaView>
     </View>

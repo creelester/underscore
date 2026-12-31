@@ -85,8 +85,21 @@ QR code with Expo Go.
 
 ## Deployment
 
-One Railway service serves both the API and the web app. `railway.json` holds the build,
-the migration step and the start command.
+One Railway service serves both the API and the web app. `.railway/railway.ts` holds the
+build, the migration step and the start command, and `railway config apply` pushes it to the
+service. It replaced `railway.json`, which Railway stops reading on 2027-01-01 — and which was
+the *only* place those commands lived, so the service instance itself held nulls for every
+one of them until `railway config apply` wrote them in. Deploying past that date on the old
+file would have meant no build command, no start command and no migration step.
+
+The service deploys from GitHub. `.railway/railway.ts` pins `source` to this repository's
+`main`, so merging a PR is what ships it. A change to the authoring file itself is the one
+thing a merge does not publish — `railway config apply` does that. `railway up` stays as the
+manual escape hatch, and uploads the current working directory rather than a commit, so it
+ships whichever branch is checked out.
+
+The old file also carried `watchPatterns`, which the IaC schema has no equivalent for. So
+every push to `main` redeploys, not only those touching the server, app or shared packages.
 
 ### Why one service, not two
 
@@ -142,11 +155,32 @@ plainly rather than letting Spotify's own consent screen turn people away unexpl
 2. Register the redirect URIs, and allowlist your own Spotify account under Users Management.
 3. **Set a hard monthly spend cap in the Anthropic console.** Signup is unverified, so this
    is the real backstop against runaway generation cost — it is not enforced in code.
-4. Deploy, and confirm the `preDeployCommand` applied the migrations in the deploy log.
+4. `railway config apply` to publish the configuration and connect the repository — Railway
+   builds `main` straight away. Confirm the `preDeployCommand` applied the migrations in the
+   deploy log. Every later merge into `main` deploys on its own.
 5. Create the demo account through the deployed app — the seed deliberately refuses to run
    with `NODE_ENV=production` — then generate a few playlists as it so the shelf isn't empty.
 6. Smoke test on Safari specifically; it is the browser most likely to expose a cookie
    mistake, and the whole same-origin decision exists for it.
+
+### Installing on a phone
+
+There is no App Store or Play Store build. What a tester installs depends on the phone, and
+the two paths are not equivalent.
+
+**iPhone — the web app, added to the Home Screen.** Every route to a native iOS install runs
+through the paid Apple Developer Program: ad hoc provisioning needs each tester's UDID
+registered *before* the build and caps at 100 devices a year, and TestFlight needs the same
+membership. Without it no `.ipa` exists that anyone can install. So iPhone testers open
+`https://under-score.app` in Safari and pick Share → Add to Home Screen.
+
+`app/public/manifest.json` and `app/src/app/+html.tsx` are what make that open without browser
+chrome and carry the right icon — Expo Router emits no manifest of its own. `+html.tsx` wraps
+every exported route, so it reproduces Expo's default root HTML exactly and only adds to it —
+dropping any of what Expo emitted is how you break every e2e test at once.
+
+One caveat worth passing on to testers: a Home Screen web app can hold its own cookie storage,
+separate from Safari's, so someone already signed in may be asked to sign in again inside it.
 
 ### The demo account
 
@@ -170,7 +204,6 @@ failing in CI.
 ### Known follow-ups
 
 - Spotify tokens are stored unencrypted at rest.
-- No `helmet`; the API sets no security headers of its own.
 - An unknown `/api` path 404s as HTML rather than the JSON error envelope, because there is
   no `NOT_FOUND` in the `ErrorCode` enum.
 - Nothing pins which header the rate limiter trusts behind the platform edge. Verify with
