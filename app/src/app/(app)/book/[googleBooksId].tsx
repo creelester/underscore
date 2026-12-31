@@ -3,11 +3,13 @@ import { ScrollView, View } from 'react-native';
 
 import { BookCover } from '@/components/book-cover';
 import { BookFacts } from '@/components/book-facts';
+import { DemoLimitNote } from '@/components/demo-notice';
 import { ExpandableText } from '@/components/expandable-text';
 import { ScoringScreen } from '@/components/scoring-screen';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useBook } from '@/features/books/use-book';
+import { useIsAtDemoLimit } from '@/features/demo/use-demo-session';
 import { isApiError } from '@/lib/api-client';
 import { bookDetailMetaLine, bookFacts, plainText } from '@/lib/book-display';
 import { CONTENT_GAP } from '@/lib/theme';
@@ -15,7 +17,8 @@ import { CONTENT_GAP } from '@/lib/theme';
 /**
  * Book detail — the first step of the scoring flow. It asks for nothing: the mood
  * controls belong to the mood screen, leaving this purely a confirmation that the
- * right book was picked, so `Analyze →` is live the moment it renders.
+ * right book was picked, so `Analyze →` is live whenever there is a score to be had —
+ * which on the shared demo account means its one playlist is still free.
  */
 
 const COVER_WIDTH = 108;
@@ -28,6 +31,7 @@ const BLURB_LINES = 3;
 export default function BookDetailScreen() {
   const { googleBooksId } = useLocalSearchParams<{ googleBooksId: string }>();
   const { data: book, error } = useBook(googleBooksId);
+  const isAtDemoLimit = useIsAtDemoLimit();
 
   if (error) {
     // A volume Google no longer knows is not worth a retry.
@@ -100,9 +104,13 @@ export default function BookDetailScreen() {
         )}
       </ScrollView>
 
-      <View className="pt-4">
+      <View className="gap-2.5 pt-4">
+        {/* Ours, not the design's: the server refuses a second demo score, and finding that
+            out here beats finding it out after the whole mood flow. */}
+        {isAtDemoLimit && <DemoLimitNote />}
         <Button
           size="lg"
+          disabled={isAtDemoLimit}
           onPress={() => router.push({ pathname: '/mood', params: { googleBooksId } })}>
           <Text>Analyze →</Text>
         </Button>

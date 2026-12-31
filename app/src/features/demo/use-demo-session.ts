@@ -1,10 +1,13 @@
 import {
+  DEMO_PLAYLIST_LIMIT,
   DemoAvailabilityResponseSchema,
   DemoSessionResponseSchema,
 } from '@underscore/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
+import { useIsDemo } from '@/features/account/use-me';
+import { useBookshelf } from '@/features/bookshelf/use-bookshelf';
 import { demoKeys } from '@/features/demo/keys';
 import { apiClient } from '@/lib/api-client';
 import { authClient, storeSessionCookie, useSession } from '@/lib/auth-client';
@@ -54,4 +57,17 @@ export function useDemoSession() {
       if (!session) throw new Error('The demo session did not take');
     },
   });
+}
+
+/**
+ * Whether the shared demo account has used up its one playlist. The same test the generate
+ * route makes, so the app turns scoring off rather than letting a visitor walk the mood flow
+ * into a 403. Gated on loaded data, so scoring starts available and only closes once the
+ * shelf is known full.
+ */
+export function useIsAtDemoLimit(): boolean {
+  const isDemo = useIsDemo();
+  const { data: playlists } = useBookshelf();
+
+  return isDemo && !!playlists && playlists.length >= DEMO_PLAYLIST_LIMIT;
 }
