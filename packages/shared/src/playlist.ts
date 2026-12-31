@@ -74,13 +74,18 @@ export function youtubeSearchUrl(artist: string, name: string): string {
 export const YOUTUBE_QUEUE_LIMIT = 50;
 
 /**
- * A YouTube queue of resolved videos, played in order. Untitled, saved to no library and
- * not editable — rebuilding the URL is the only way to change it — but it needs no
- * account on either side, which is what makes it reachable for every reader.
+ * A YouTube queue of resolved videos, played in order, carrying the playlist's own name.
+ * Saved to no library and not editable — rebuilding the URL is the only way to change it
+ * — but it needs no account on either side, which is what makes it reachable for every
+ * reader.
+ *
+ * `title` is undocumented and verified by hand: without it YouTube calls the queue
+ * "Untitled List". Should it ever stop being honoured, the queue still plays.
  */
-export function youtubeQueueUrl(videoIds: string[]): string {
+export function youtubeQueueUrl(videoIds: string[], title?: string): string {
   const ids = videoIds.slice(0, YOUTUBE_QUEUE_LIMIT).join(",");
-  return `https://www.youtube.com/watch_videos?video_ids=${ids}`;
+  const named = title ? `&title=${encodeURIComponent(title)}` : "";
+  return `https://www.youtube.com/watch_videos?video_ids=${ids}${named}`;
 }
 
 export const PlaylistSchema = z.object({

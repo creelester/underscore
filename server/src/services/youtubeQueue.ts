@@ -50,5 +50,9 @@ export async function buildYoutubeQueue(
 
   const resolved = videoIds.filter((id): id is string => !!id);
 
-  return { url: youtubeQueueUrl(resolved), resolved: resolved.length, total: tracks.length };
+  return {
+    url: youtubeQueueUrl(resolved, playlist.name),
+    resolved: resolved.length,
+    total: tracks.length,
+  };
 }
