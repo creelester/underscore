@@ -160,9 +160,13 @@ async function openFromLibrary(page: Page, saved: SavedPlaylist) {
 
 const queueButton = (page: Page) => page.getByRole("button", { name: COPY.playOnYoutube });
 
-/** What the queue URL should be: every anchor's video, in the playlist's own order. */
-const expectedQueue = (scope: string) =>
-  youtubeQueueUrl(scopedAnchors(scope).map(fixtureVideoId));
+/**
+ * What the queue URL should be: every anchor's video, in the playlist's own order, under
+ * the playlist's own name — `&title=` is what keeps YouTube from calling it "Untitled
+ * List".
+ */
+const expectedQueue = (scope: string, saved: SavedPlaylist) =>
+  youtubeQueueUrl(scopedAnchors(scope).map(fixtureVideoId), expectedPlaylistName(saved.book));
 
 test("opens the whole list as a queue, in the order the playlist lists it", async ({
   page,
@@ -177,7 +181,7 @@ test("opens the whole list as a queue, in the order the playlist lists it", asyn
 
   // The ids the fixture answered with, comma-separated behind `watch_videos` — built here
   // from the same function the fixture resolves with, so neither side is written down.
-  await expect.poll(() => opened).toEqual([expectedQueue(scope)]);
+  await expect.poll(() => opened).toEqual([expectedQueue(scope, saved)]);
   // A new tab, so the reader keeps the playlist behind it.
   await expect(page).toHaveURL(new RegExp(`/playlist/${saved.id}$`));
 });
@@ -192,7 +196,7 @@ test("resolves each track once, and builds the second queue from the cache", asy
   await openFromLibrary(page, saved);
 
   await queueButton(page).click();
-  await expect.poll(() => opened).toEqual([expectedQueue(scope)]);
+  await expect.poll(() => opened).toEqual([expectedQueue(scope, saved)]);
 
   // One search per track and no more: `search.list` allows the whole project 100 a day.
   const firstPass = await upstream.searches(scope);
@@ -201,7 +205,7 @@ test("resolves each track once, and builds the second queue from the cache", asy
   await queueButton(page).click();
 
   // The same queue a second time, off `Track.youtubeVideoId` — YouTube was not asked again.
-  await expect.poll(() => opened).toEqual([expectedQueue(scope), expectedQueue(scope)]);
+  await expect.poll(() => opened).toEqual([expectedQueue(scope, saved), expectedQueue(scope, saved)]);
   expect(await upstream.searches(scope)).toEqual(firstPass);
 });
 

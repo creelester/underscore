@@ -214,9 +214,9 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
             )}
           </View>
 
-          {/* Ours, where the design has no state for it. A YouTube queue is a URL rather
-              than a saved playlist, so it is the one way to hear this list in order
-              without an account anywhere. */}
+          {/* Ours, and Cristina's call that the button is the whole answer: a YouTube
+              queue is a URL rather than a saved playlist, so it is the one way to hear
+              this list in order. Don't restore the prototype's paragraph above it. */}
           {unresolved && (
             <Button size="lg" disabled={youtube.isPending} onPress={openOnYoutube}>
               <Text>{youtube.isPending ? 'Finding them on YouTube…' : 'Play on YouTube'}</Text>
