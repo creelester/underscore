@@ -17,6 +17,7 @@ import { ProgressDots } from '@/components/ui/progress-dots';
 import { Text } from '@/components/ui/text';
 import { moodGradient } from '@/lib/gradients';
 import { useTheme } from '@/lib/use-theme';
+import { useTopInset } from '@/lib/use-top-inset';
 import { useViewportSize } from '@/lib/use-viewport-size';
 
 /**
@@ -52,6 +53,7 @@ const PAGES: readonly {
 
 export default function HowItWorksScreen() {
   const insets = useSafeAreaInsets();
+  const topInset = useTopInset();
   const { shadows } = useTheme();
   const { width } = useViewportSize();
 
@@ -88,7 +90,7 @@ export default function HowItWorksScreen() {
     <View
       className='flex-1'
       style={{
-        paddingTop: insets.top + 6,
+        paddingTop: topInset + 6,
         paddingBottom: Math.max(insets.bottom, 34),
       }}
     >

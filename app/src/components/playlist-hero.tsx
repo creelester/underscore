@@ -4,12 +4,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { angleToPoints, moodGradient } from '@/lib/gradients';
 import { MOTION } from '@/lib/theme';
+import { useTopInset } from '@/lib/use-top-inset';
 
 /**
  * The playlist's artwork: the book's cover, blurred to fill, over the mood gradient that
@@ -72,7 +72,7 @@ export function PlaylistHero({
   title: string;
   onOpenActions: () => void;
 }) {
-  const insets = useSafeAreaInsets();
+  const topInset = useTopInset();
 
   return (
     <View style={{ height: HERO_HEIGHT }} className="justify-end">
@@ -107,7 +107,7 @@ export function PlaylistHero({
 
       <View
         className="px-screen absolute left-0 right-0 flex-row items-center justify-between"
-        style={{ top: insets.top + 4 }}>
+        style={{ top: topInset + 4 }}>
         <Button
           variant="text"
           size="sm"

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useSessionUser } from '@/lib/auth-client';
 import { CONTENT_GAP } from '@/lib/theme';
+import { useTopInset } from '@/lib/use-top-inset';
 
 /** Where `← Back` goes with no history to pop, where `router.back()` is a silent no-op. */
 const BACK_FALLBACK = '/settings';
@@ -22,6 +23,7 @@ const back = () =>
  */
 export default function ChangePasswordScreen() {
   const insets = useSafeAreaInsets();
+  const topInset = useTopInset();
   const user = useSessionUser();
 
   return (
@@ -29,7 +31,7 @@ export default function ChangePasswordScreen() {
       className="px-screen flex-1"
       style={{
         gap: CONTENT_GAP,
-        paddingTop: insets.top + 6,
+        paddingTop: topInset + 6,
         paddingBottom: Math.max(insets.bottom, 34),
       }}>
       <AppBackdrop />
