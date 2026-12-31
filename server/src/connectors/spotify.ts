@@ -139,6 +139,7 @@ async function resolveAnchor(anchor: AnchorSuggestion): Promise<Track | null> {
     artist: item.artists.map((a) => a.name).join(", "),
     albumArtUrl: item.album?.images?.[0]?.url ?? null,
     durationMs: item.duration_ms,
+    youtubeVideoId: null,
   };
 }
 
@@ -156,8 +157,9 @@ export async function resolveAnchors(anchors: AnchorSuggestion[]): Promise<Track
 
   const seen = new Set<string>();
   return resolved.filter((track): track is Track => {
-    if (!track || seen.has(track.spotifyTrackId)) return false;
-    seen.add(track.spotifyTrackId);
+    const id = track?.spotifyTrackId;
+    if (!id || seen.has(id)) return false;
+    seen.add(id);
     return true;
   });
 }

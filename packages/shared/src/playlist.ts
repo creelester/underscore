@@ -2,13 +2,24 @@ import { z } from "zod";
 import { BookSchema } from "./book";
 import { MoodProfileSchema, PACING_LABELS, type MoodProfile } from "./moodProfile";
 
+/**
+ * `spotifyTrackId`, `durationMs` and `youtubeVideoId` are null together on a track
+ * Claude named that no catalogue resolved — nullable rather than optional because
+ * Prisma reads them back as null, like `albumArtUrl`.
+ */
 export const TrackSchema = z.object({
-  spotifyTrackId: z.string(),
+  spotifyTrackId: z.string().nullable(),
   name: z.string(),
   artist: z.string(),
   albumArtUrl: z.string().nullable(),
-  durationMs: z.number().int().positive(),
+  durationMs: z.number().int().positive().nullable(),
+  youtubeVideoId: z.string().nullable(),
 });
+
+/** `artist|name`, lowercased: the identity of a track no catalogue has given an id to. */
+export function anchorKey(artist: string, name: string): string {
+  return `${artist.trim()}|${name.trim()}`.toLowerCase();
+}
 export type Track = z.infer<typeof TrackSchema>;
 
 export const PlaylistTrackSchema = z.object({

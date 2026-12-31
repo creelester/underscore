@@ -50,9 +50,12 @@ export function TrackRow({ track, mood }: { track: Track; mood: Mood }) {
         </Text>
       </View>
 
-      <Text className="text-ink-faint font-mono text-eyebrow">
-        {trackDuration(track.durationMs)}
-      </Text>
+      {/* Only a catalogue knows a length; a track Claude named alone has none. */}
+      {track.durationMs !== null && (
+        <Text className="text-ink-faint font-mono text-eyebrow">
+          {trackDuration(track.durationMs)}
+        </Text>
+      )}
     </View>
   );
 }
