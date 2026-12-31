@@ -6,6 +6,7 @@ import { ScrollView, View } from 'react-native';
 
 import AppleMusicIcon from '@/assets/images/apple-music-icon.svg';
 import SpotifyIcon from '@/assets/images/spotify-icon.svg';
+import { InstallHint } from '@/components/install-hint';
 import { SettingsRow, SettingsSection } from '@/components/settings-row';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -52,6 +53,8 @@ export default function SettingsScreen() {
           leading={<AppleMusicIcon width={SERVICE_ICON} height={SERVICE_ICON} />}
         />
       </SettingsSection>
+
+      <InstallHint />
 
       {/* The design's App icon, Nudge and Explicit tracks rows are cut from the MVP. */}
       <SettingsSection label="Preferences">
