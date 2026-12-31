@@ -31,6 +31,9 @@ export function trackSummary(playlist: Playlist): string {
   const count = playlist.tracks.length;
   const tracks = `${count} ${count === 1 ? 'track' : 'tracks'}`;
 
+  // Only a catalogue knows a length, so an unresolved playlist has none — and
+  // `0 min` would read as a measurement rather than a gap.
+  if (!playlist.totalRuntimeMs) return tracks;
   return `${tracks}${SEPARATOR}${runtime(playlist.totalRuntimeMs)}`;
 }
 
