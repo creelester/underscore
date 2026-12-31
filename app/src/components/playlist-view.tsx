@@ -196,7 +196,8 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
               </Text>
               <Text className="text-ink-muted font-body text-body-sm">
                 Spotify turned us away while this was scored, so these are Claude&apos;s
-                picks on their own — no artwork, no lengths, and nothing to play yet.
+                picks on their own — no artwork and no lengths. Find opens a YouTube
+                search for any of them.
               </Text>
             </View>
           )}
