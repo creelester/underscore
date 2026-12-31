@@ -60,6 +60,16 @@ export function spotifyPlaylistWebUrl(spotifyPlaylistId: string): string {
   return `https://open.spotify.com/playlist/${spotifyPlaylistId}`;
 }
 
+/**
+ * A YouTube search for one track. A search rather than a video id because resolving one
+ * costs a `search.list` call, and YouTube allows the whole project 100 a day — this
+ * costs nothing, never runs out, and needs no key.
+ */
+export function youtubeSearchUrl(artist: string, name: string): string {
+  const query = encodeURIComponent(`${artist} ${name}`);
+  return `https://www.youtube.com/results?search_query=${query}`;
+}
+
 export const PlaylistSchema = z.object({
   id: z.string(),
   name: z.string().trim().min(1).max(MAX_PLAYLIST_NAME_LENGTH),
