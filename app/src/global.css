@@ -126,8 +126,11 @@
     height: min(844px, calc(100vh - 88px));
     border-radius: 36px;
     overflow: hidden;
-    /* The bezel, drawn as a ring so no extra element is needed before React runs. */
-    box-shadow: 0 0 0 12px #0b0410;
+    /* The bezel, drawn as a ring so no extra element is needed before React runs.
+       `outline` rather than `box-shadow`: react-native-css-interop 0.2.6 falls through
+       from its box-shadow case into its aspect-ratio one and throws on any box-shadow
+       inside a media query, which takes down the whole native bundle. */
+    outline: 12px solid #0b0410;
   }
 
   @media (prefers-color-scheme: dark) {
