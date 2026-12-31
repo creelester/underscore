@@ -19,9 +19,16 @@ const accounts = createHttpClient({
 const api = createHttpClient({
   baseURL: env.SPOTIFY_API_BASE_URL,
   name: "Spotify",
-  // 401 means the app token went stale, which `resolveAnchor` fixes by refreshing.
-  passThroughStatuses: [404, 401],
+  // 401 means the app token went stale, which `resolveAnchor` fixes by refreshing. 403
+  // is Spotify refusing the app outright, which it reports in its own words.
+  passThroughStatuses: [404, 401, 403],
 });
+
+/** Spotify answers 403 in plain text, not its usual JSON envelope. */
+function refusalDetail(data: unknown): string | undefined {
+  const text = typeof data === "string" ? data.trim() : undefined;
+  return text && text.length <= 300 ? text : undefined;
+}
 
 /** Refresh this far before expiry, so a token cannot lapse mid-playlist. */
 const EXPIRY_MARGIN_MS = 60_000;
@@ -111,6 +118,10 @@ async function resolveAnchor(anchor: AnchorSuggestion): Promise<Track | null> {
     if (response.status === 401) {
       throw ApiError.upstreamUnavailable("Spotify rejected the app credentials");
     }
+  }
+  // Not a miss: the app is refused, so every other anchor would answer the same.
+  if (response.status === 403) {
+    throw ApiError.spotifyAppBlocked(refusalDetail(response.data));
   }
   if (response.status === 404) return null;
 
