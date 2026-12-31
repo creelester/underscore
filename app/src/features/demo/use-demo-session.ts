@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 
 import { demoKeys } from '@/features/demo/keys';
 import { apiClient } from '@/lib/api-client';
-import { authClient, storeSessionCookie } from '@/lib/auth-client';
+import { authClient, storeSessionCookie, useSession } from '@/lib/auth-client';
 
 /**
  * Whether this deployment has a demo account configured. Asked rather than assumed so the
@@ -30,6 +30,8 @@ export function useDemoAvailability() {
  * session cookie, so the session is re-read from it rather than built from the response.
  */
 export function useDemoSession() {
+  const { refetch } = useSession();
+
   return useMutation({
     mutationFn: async () => {
       const isNative = Platform.OS !== 'web';
@@ -44,8 +46,12 @@ export function useDemoSession() {
 
       if (isNative) storeSessionCookie(DemoSessionResponseSchema.parse(body).cookie);
 
-      const { data } = await authClient.getSession();
-      if (!data) throw new Error('The demo session did not take');
+      // Better Auth refreshes its session store only for its own endpoints, and this one
+      // is ours. `getSession()` would read the session back without writing it there,
+      // leaving the guard in `_layout.tsx` shut and the reader on the splash.
+      await refetch();
+      const { data: session } = authClient.$store.atoms.session.get();
+      if (!session) throw new Error('The demo session did not take');
     },
   });
 }

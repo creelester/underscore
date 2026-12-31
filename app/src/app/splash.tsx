@@ -124,8 +124,11 @@ export default function SplashScreen() {
               onPress={() => leave('/how-it-works')}>
               <Text>Get started →</Text>
             </Button>
+            <Button size="lg" variant="secondary" onPress={() => leave('/login')}>
+              <Text>I already have an account</Text>
+            </Button>
             {/* Ours, not the design's: a visitor should reach a real shelf without
-                signing up. */}
+                signing up. Last, at Cristina's ask — signing in is the likelier errand. */}
             {demoAvailability.data?.available && (
               <Button
                 size="lg"
@@ -135,9 +138,6 @@ export default function SplashScreen() {
                 <Text>{demo.isPending ? 'Opening the demo…' : 'Try the demo'}</Text>
               </Button>
             )}
-            <Button size="lg" variant="secondary" onPress={() => leave('/login')}>
-              <Text>I already have an account</Text>
-            </Button>
             {demo.isError && (
               <Text className="text-ink-faint font-body text-body-sm text-center">
                 The demo could not be opened. Try signing in instead.
