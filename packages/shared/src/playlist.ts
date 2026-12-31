@@ -72,3 +72,15 @@ export const PlaylistSchema = z.object({
   createdAt: z.string(),
 });
 export type Playlist = z.infer<typeof PlaylistSchema>;
+
+/**
+ * A playlist Claude named but no catalogue confirmed: it has tracks and not one of them
+ * resolved. Derived rather than stored — the tracks already say it, and a column saying
+ * it too could disagree with them.
+ */
+export function isUnresolved(playlist: Playlist): boolean {
+  return (
+    playlist.tracks.length > 0 &&
+    playlist.tracks.every(({ track }) => !track.spotifyTrackId)
+  );
+}

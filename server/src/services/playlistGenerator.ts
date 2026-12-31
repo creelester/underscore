@@ -3,6 +3,7 @@ import {
   PlaylistSchema,
   anchorKey,
   defaultPlaylistName,
+  type AnchorSuggestion,
   type BookDetail,
   type GeneratePlaylistRequest,
   type ManualBook,
@@ -12,7 +13,7 @@ import {
 import { suggestAnchors } from "../connectors/anthropic";
 import { fetchVolume } from "../connectors/googleBooks";
 import { resolveAnchors } from "../connectors/spotify";
-import { ApiError } from "../lib/apiError";
+import { ApiError, isApiError } from "../lib/apiError";
 import { prisma } from "../lib/prisma";
 import { buildMoodProfile, manualProfile } from "./moodEngine";
 import { toApiBook } from "./playlistMapper";
@@ -159,6 +160,43 @@ async function upsertTracks(tx: Transaction, tracks: Track[]): Promise<string[]>
   return rows.map((row) => row.id);
 }
 
+/**
+ * Resolved tracks, or null when Spotify is refusing this app outright — a condition no
+ * retry clears, so the caller ships Claude's list unresolved instead of failing. Any
+ * other upstream failure still throws: a blip is worth retrying, and silently handing
+ * back a playlist with no music in it would hide it.
+ */
+async function resolve(anchors: AnchorSuggestion[]) {
+  try {
+    return await resolveAnchors(anchors);
+  } catch (error) {
+    if (isApiError(error) && error.code === "SPOTIFY_APP_BLOCKED") return null;
+    throw error;
+  }
+}
+
+/** What Claude named, with every field only a catalogue could fill left empty. */
+function unresolvedTracks(anchors: AnchorSuggestion[]): Track[] {
+  const seen = new Set<string>();
+
+  return anchors.flatMap(({ artist, title }) => {
+    const key = anchorKey(artist, title);
+    if (seen.has(key)) return [];
+    seen.add(key);
+
+    return [
+      {
+        spotifyTrackId: null,
+        name: title,
+        artist,
+        albumArtUrl: null,
+        durationMs: null,
+        youtubeVideoId: null,
+      },
+    ];
+  });
+}
+
 export async function generatePlaylist(
   userId: string,
   request: GeneratePlaylistRequest,
@@ -178,12 +216,13 @@ export async function generatePlaylist(
   const exclude = await recentTracks(userId);
 
   let suggested = await suggestAnchors({ profile, book: bookRef, context, exclude });
-  let tracks = await resolveAnchors(suggested.tracks);
+  let found = await resolve(suggested.tracks);
 
   // Claude names tracks that turn out not to exist in the catalog; too few surviving
   // means the suggestions were the problem, so ask once more before settling — this time
-  // ruling out what it just named, since none of that resolved.
-  const regenerated = tracks.length < REGENERATE_BELOW;
+  // ruling out what it just named, since none of that resolved. Pointless when the
+  // catalogue is refusing us: a second list would resolve exactly as well as the first.
+  const regenerated = found !== null && found.length < REGENERATE_BELOW;
   if (regenerated) {
     const tried = suggested.tracks.map(({ artist, title }) => `${artist} — ${title}`);
     suggested = await suggestAnchors({
@@ -192,8 +231,11 @@ export async function generatePlaylist(
       context,
       exclude: [...exclude, ...tried],
     });
-    tracks = await resolveAnchors(suggested.tracks);
+    found = await resolve(suggested.tracks);
   }
+
+  // Claude's own list, unresolved, rather than nothing at all.
+  const tracks = found ?? unresolvedTracks(suggested.tracks);
 
   if (tracks.length === 0) {
     throw ApiError.upstreamUnavailable("No suggested track could be found on Spotify");
