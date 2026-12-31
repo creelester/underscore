@@ -1,6 +1,6 @@
 import { Navigator } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBackdrop } from '@/components/app-backdrop';
@@ -53,8 +53,14 @@ function TabsContent() {
       <AppBackdrop />
 
       <ScreenFade replayOn={focusedTab}>
-        <TabSlot />
+        {/* `TabSlot`'s own container is `flexShrink: 0`, which on web keeps it at its
+            content height and pushes a long screen out past the tab bar. */}
+        <TabSlot style={styles.slot} />
       </ScreenFade>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  slot: { flexShrink: 1, minHeight: 0 },
+});
