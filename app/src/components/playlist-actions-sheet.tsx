@@ -19,6 +19,7 @@ export function PlaylistActionsSheet({
   onClose,
   title,
   summary,
+  canSync,
   onSync,
   onShare,
   onDelete,
@@ -28,6 +29,8 @@ export function PlaylistActionsSheet({
   onClose: () => void;
   title: string;
   summary: string;
+  /** False for a playlist no catalogue resolved: there is nothing for Spotify to hold. */
+  canSync: boolean;
   onSync: () => void;
   onShare: () => void;
   onDelete: () => void;
@@ -37,11 +40,15 @@ export function PlaylistActionsSheet({
   const { theme } = useTheme();
 
   const actions: Action[] = [
-    {
-      icon: RefreshCw,
-      label: isSyncing ? 'Syncing with Spotify…' : 'Sync with Spotify',
-      onPress: onSync,
-    },
+    ...(canSync
+      ? [
+          {
+            icon: RefreshCw,
+            label: isSyncing ? 'Syncing with Spotify…' : 'Sync with Spotify',
+            onPress: onSync,
+          },
+        ]
+      : []),
     { icon: Share2, label: 'Share', onPress: onShare },
     { icon: X, label: 'Delete playlist', onPress: onDelete, isDestructive: true },
   ];
