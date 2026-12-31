@@ -1,8 +1,9 @@
-import { type Mood, type Track } from '@underscore/shared';
+import { youtubeSearchUrl, type Mood, type Track } from '@underscore/shared';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 
+import { ExternalLink } from '@/components/external-link';
 import { Text } from '@/components/ui/text';
 import { moodGradient } from '@/lib/gradients';
 import { trackDuration } from '@/lib/playlist-display';
@@ -50,11 +51,19 @@ export function TrackRow({ track, mood }: { track: Track; mood: Mood }) {
         </Text>
       </View>
 
-      {/* Only a catalogue knows a length; a track Claude named alone has none. */}
-      {track.durationMs !== null && (
+      {/* Only a catalogue knows a length. Where there is none, the slot carries the
+          one way to actually hear the track instead — a YouTube search, which costs no
+          API quota and needs no account. Resolved rows keep the design's duration. */}
+      {track.durationMs !== null ? (
         <Text className="text-ink-faint font-mono text-eyebrow">
           {trackDuration(track.durationMs)}
         </Text>
+      ) : (
+        <ExternalLink href={youtubeSearchUrl(track.artist, track.name)}>
+          <Text className="text-primary font-mono text-eyebrow tracking-eyebrow uppercase">
+            Find
+          </Text>
+        </ExternalLink>
       )}
     </View>
   );
