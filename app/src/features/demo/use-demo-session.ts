@@ -1,9 +1,13 @@
-import { DemoAvailabilityResponseSchema } from '@underscore/shared';
+import {
+  DemoAvailabilityResponseSchema,
+  DemoSessionResponseSchema,
+} from '@underscore/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Platform } from 'react-native';
 
 import { demoKeys } from '@/features/demo/keys';
 import { apiClient } from '@/lib/api-client';
-import { authClient } from '@/lib/auth-client';
+import { authClient, storeSessionCookie } from '@/lib/auth-client';
 
 /**
  * Whether this deployment has a demo account configured. Asked rather than assumed so the
@@ -22,13 +26,23 @@ export function useDemoAvailability() {
 }
 
 /**
- * Signs the browser in as the demo reader. The server answers with Better Auth's own
+ * Signs the reader in as the demo account. The server answers with Better Auth's own
  * session cookie, so the session is re-read from it rather than built from the response.
  */
 export function useDemoSession() {
   return useMutation({
     mutationFn: async () => {
-      await apiClient.post('/api/demo-session');
+      const isNative = Platform.OS !== 'web';
+
+      // The browser is handed the cookie directly and never sees it. Native asks for it in
+      // the body instead, having no jar to put a Set-Cookie into.
+      const { data: body } = await apiClient.post(
+        '/api/demo-session',
+        undefined,
+        isNative ? { headers: { 'x-underscore-client': 'native' } } : undefined,
+      );
+
+      if (isNative) storeSessionCookie(DemoSessionResponseSchema.parse(body).cookie);
 
       const { data } = await authClient.getSession();
       if (!data) throw new Error('The demo session did not take');

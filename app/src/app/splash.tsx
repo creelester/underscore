@@ -1,6 +1,6 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useRef } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -124,10 +124,9 @@ export default function SplashScreen() {
               onPress={() => leave('/how-it-works')}>
               <Text>Get started →</Text>
             </Button>
-            {/* Ours, not the design's: a portfolio visitor should reach a real shelf
-                without signing up. Web only — the session arrives as a browser cookie,
-                which native has no jar for. */}
-            {Platform.OS === 'web' && demoAvailability.data?.available && (
+            {/* Ours, not the design's: a visitor should reach a real shelf without
+                signing up. */}
+            {demoAvailability.data?.available && (
               <Button
                 size="lg"
                 variant="secondary"

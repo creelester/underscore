@@ -138,6 +138,15 @@ export const DemoAvailabilityResponseSchema = z.object({
 });
 export type DemoAvailabilityResponse = z.infer<typeof DemoAvailabilityResponseSchema>;
 
+/**
+ * Native only. The browser gets the session as an HttpOnly cookie it never reads; native
+ * has no cookie jar, so the same cookie comes back in the body for the app to store.
+ */
+export const DemoSessionResponseSchema = z.object({
+  cookie: z.string(),
+});
+export type DemoSessionResponse = z.infer<typeof DemoSessionResponseSchema>;
+
 export const MusicConnectorStatusResponseSchema = z.object({
   linked: z.boolean(),
   provider: z.literal("spotify"),

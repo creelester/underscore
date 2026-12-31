@@ -182,6 +182,25 @@ dropping any of what Expo emitted is how you break every e2e test at once.
 One caveat worth passing on to testers: a Home Screen web app can hold its own cookie storage,
 separate from Safari's, so someone already signed in may be asked to sign in again inside it.
 
+### The demo account
+
+`Try the demo` signs the reader into one shared account so a visitor reaches a real shelf
+without signing up. The password never leaves the server — the app posts to
+`/api/demo-session` and is handed a finished session, because anything in the web bundle is
+public.
+
+That session reaches the two platforms differently. A browser gets Better Auth's `Set-Cookie`
+and never reads it. Native has no cookie jar, so it sends `x-underscore-client: native` and
+gets the same cookie back in the body, then stores it with `storeSessionCookie` in
+`app/src/lib/auth-client.ts`. The body is gated on that header rather than returned to
+everyone: in a browser a readable session is one that script can steal, which is the whole
+point of `HttpOnly`.
+
+`storeSessionCookie` writes the key the Better Auth Expo plugin reads. It is built only from
+the plugin's exported helpers, but that key is not a documented integration point, and the
+e2e suite is web-only — so a plugin upgrade could break demo sign-in on native with nothing
+failing in CI.
+
 ### Known follow-ups
 
 - Spotify tokens are stored unencrypted at rest.
