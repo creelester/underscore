@@ -36,7 +36,10 @@ function links(spotifyPlaylistId: string, webUrl?: string): ExportPlaylistRespon
 
 /** One request holds 100 items and a playlist is a fixed ~20, so the list never needs splitting. */
 function uris(playlist: Playlist): string[] {
-  return playlist.tracks.map(({ track }) => spotifyTrackUri(track.spotifyTrackId));
+  return playlist.tracks
+    .map(({ track }) => track.spotifyTrackId)
+    .filter((id): id is string => !!id)
+    .map(spotifyTrackUri);
 }
 
 async function create(

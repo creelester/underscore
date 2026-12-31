@@ -13,6 +13,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   PLAYLIST_NOT_FOUND: 404,
   EMAIL_EXISTS: 409,
   SPOTIFY_NOT_LINKED: 409,
+  SPOTIFY_APP_BLOCKED: 502,
   RATE_LIMITED: 429,
   UPSTREAM_UNAVAILABLE: 502,
 };
@@ -64,6 +65,21 @@ export class ApiError extends Error {
 
   static spotifyTokenExpired(message = "Your Spotify connection has lapsed. Connect it again.") {
     return new ApiError("SPOTIFY_TOKEN_EXPIRED", message);
+  }
+
+  /**
+   * Spotify refusing the app itself, not one reader — it answers catalogue search 403
+   * when the account that owns the app has no Premium. No reader can clear it, so it is
+   * not retryable and connecting an account does not help.
+   */
+  static spotifyAppBlocked(detail?: string) {
+    // Spotify's own wording names the app owner's subscription, which a reader would
+    // read as a demand on them. It goes to the log as the cause instead.
+    return new ApiError(
+      "SPOTIFY_APP_BLOCKED",
+      "Spotify is not answering catalogue searches right now. That is on our side, not yours.",
+      { cause: detail },
+    );
   }
 
   static rateLimited(message = "Too many requests. Try again later.") {

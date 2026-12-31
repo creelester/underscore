@@ -160,12 +160,27 @@ model Book {
 // Deduplicated across every playlist: the catalog metadata behind a Spotify id
 // is the same for everyone, so it is upserted once and referenced by many.
 model Track {
-  id             String          @id @default(cuid())
-  spotifyTrackId String          @unique
-  name           String
-  artist         String
-  albumArtUrl    String?
-  durationMs     Int
+  id String @id @default(cuid())
+
+  // Null for a track nothing resolved: Claude named it and no catalogue confirmed it.
+  // Still unique where present — Postgres allows many nulls in a unique index.
+  spotifyTrackId String? @unique
+
+  name        String
+  artist      String
+  albumArtUrl String?
+
+  // Only a catalogue knows how long a recording is.
+  durationMs Int?
+
+  // Resolved lazily and cached, because YouTube bills 20 searches to a 100/day bucket.
+  youtubeVideoId String?
+
+  // `artist|name`, lowercased — the identity of a track no catalogue has given an id to,
+  // so two unresolved playlists share one row. Null once Spotify has resolved it, where
+  // the id is the identity: a remaster and its original share an artist and a title.
+  anchorKey String? @unique
+
   createdAt      DateTime        @default(now())
   playlistTracks PlaylistTrack[]
 
