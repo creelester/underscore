@@ -1,6 +1,7 @@
 import type { PrismaClient, Book as BookRow } from "@prisma/client";
 import {
   PlaylistSchema,
+  anchorKey,
   defaultPlaylistName,
   type BookDetail,
   type GeneratePlaylistRequest,
@@ -128,7 +129,11 @@ async function recentTracks(userId: string): Promise<string[]> {
   return [...new Set(used)].slice(0, MAX_EXCLUDED);
 }
 
-/** Deduplicated across playlists: the catalog metadata behind a Spotify id is the same for everyone. */
+/**
+ * Deduplicated across playlists: the catalog metadata behind a Spotify id is the same
+ * for everyone. A track no catalogue resolved has no id, so it dedupes on `anchorKey`
+ * instead — `artist|name`, which is all Claude gave us.
+ */
 async function upsertTracks(tx: Transaction, tracks: Track[]): Promise<string[]> {
   const rows = [];
   for (const track of tracks) {
@@ -137,11 +142,16 @@ async function upsertTracks(tx: Transaction, tracks: Track[]): Promise<string[]>
       artist: track.artist,
       albumArtUrl: track.albumArtUrl,
       durationMs: track.durationMs,
+      youtubeVideoId: track.youtubeVideoId,
     };
+    const key = track.spotifyTrackId
+      ? { spotifyTrackId: track.spotifyTrackId }
+      : { anchorKey: anchorKey(track.artist, track.name) };
+
     rows.push(
       await tx.track.upsert({
-        where: { spotifyTrackId: track.spotifyTrackId },
-        create: { ...fields, spotifyTrackId: track.spotifyTrackId },
+        where: key,
+        create: { ...fields, ...key },
         update: fields,
       }),
     );
@@ -203,7 +213,7 @@ export async function generatePlaylist(
         name,
         bookId: bookRow.id,
         moodProfile: profile,
-        totalRuntimeMs: tracks.reduce((total, track) => total + track.durationMs, 0),
+        totalRuntimeMs: tracks.reduce((total, track) => total + (track.durationMs ?? 0), 0),
         isTooShort: regenerated && tracks.length < TOO_SHORT_BELOW,
         tracks: {
           create: trackIds.map((trackId, position) => ({ trackId, position, isAnchor: true })),

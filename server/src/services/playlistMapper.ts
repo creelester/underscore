@@ -40,6 +40,7 @@ export function toApiPlaylist(row: PlaylistRowWithRelations): Playlist {
         artist: track.artist,
         albumArtUrl: track.albumArtUrl,
         durationMs: track.durationMs,
+        youtubeVideoId: track.youtubeVideoId,
       },
       position,
       isAnchor,
