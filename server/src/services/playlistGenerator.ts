@@ -168,7 +168,6 @@ async function upsertTracks(tx: Transaction, tracks: Track[]): Promise<string[]>
       artist: track.artist,
       albumArtUrl: track.albumArtUrl,
       durationMs: track.durationMs,
-      youtubeVideoId: track.youtubeVideoId,
     };
     const key = track.spotifyTrackId
       ? { spotifyTrackId: track.spotifyTrackId }
@@ -177,7 +176,9 @@ async function upsertTracks(tx: Transaction, tracks: Track[]): Promise<string[]>
     rows.push(
       await tx.track.upsert({
         where: key,
-        create: { ...fields, ...key },
+        create: { ...fields, ...key, youtubeVideoId: track.youtubeVideoId },
+        // Deliberately not `youtubeVideoId`: generation always carries null for it, and
+        // the row may already hold an id a queue paid a `search.list` call for.
         update: fields,
       }),
     );
