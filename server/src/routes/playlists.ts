@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  DEMO_PLAYLIST_LIMIT,
   ExportPlaylistResponseSchema,
   GeneratePlaylistRequestSchema,
   PlaylistSchema,
@@ -7,6 +8,8 @@ import {
 } from "@underscore/shared";
 import { ApiError } from "../lib/apiError";
 import { asyncHandler } from "../lib/asyncHandler";
+import { isDemoUser } from "../lib/demo";
+import { prisma } from "../lib/prisma";
 import { perUserLimit } from "../middleware/rateLimit";
 import { requireSession } from "../middleware/requireSession";
 import { exportPlaylist, syncPlaylist } from "../services/playlistExporter";
@@ -27,6 +30,18 @@ playlistsRouter.post(
     const body = GeneratePlaylistRequestSchema.safeParse(req.body);
     if (!body.success) {
       throw ApiError.invalidInput(body.error.issues[0]?.message ?? "Invalid request");
+    }
+
+    // Before the pipeline, not after: every visitor shares the demo account, so an
+    // unbounded shelf fills with strangers' playlists and bills a Claude call per visit.
+    // A count rather than a flag, so deleting the playlist frees the slot again.
+    if (isDemoUser(req.user!.email)) {
+      const saved = await prisma.playlist.count({ where: { userId: req.user!.id } });
+      if (saved >= DEMO_PLAYLIST_LIMIT) {
+        throw ApiError.forbidden(
+          "The demo keeps one playlist at a time. Delete it to score another book, or sign up for a shelf of your own.",
+        );
+      }
     }
 
     const playlist = await generatePlaylist(req.user!.id, body.data);

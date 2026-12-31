@@ -9,6 +9,7 @@ import { Pool } from "pg";
 import { auth } from "./lib/auth";
 import { env } from "./config/env";
 import { isApiError } from "./lib/apiError";
+import { isDemoUser } from "./lib/demo";
 import { requireSession } from "./middleware/requireSession";
 import { bookshelfRouter } from "./routes/bookshelf";
 import { booksRouter } from "./routes/books";
@@ -88,7 +89,7 @@ export function createApp() {
   app.use(express.json());
 
   app.get("/api/me", requireSession, (req, res) => {
-    res.json({ user: req.user });
+    res.json({ user: req.user, isDemo: isDemoUser(req.user!.email) });
   });
 
   app.use("/api/books", booksRouter);

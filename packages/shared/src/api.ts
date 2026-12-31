@@ -147,6 +147,28 @@ export const DemoSessionResponseSchema = z.object({
 });
 export type DemoSessionResponse = z.infer<typeof DemoSessionResponseSchema>;
 
+/**
+ * The demo account is shared by every visitor, so its shelf is capped. Here rather than on
+ * the server because the app disables scoring at this count, and a cap the two disagree on
+ * reads as a bug either way: refused after the flow, or offered when it cannot run.
+ */
+export const DEMO_PLAYLIST_LIMIT = 1;
+
+/**
+ * The signed-in reader. `isDemo` is the server's answer, not the app's: the demo address is
+ * a server-side credential, and anything the Expo bundle can reach is public.
+ */
+export const MeResponseSchema = z.object({
+  user: z.object({
+    id: z.string(),
+    name: z.string(),
+    email: z.string(),
+    emailVerified: z.boolean(),
+  }),
+  isDemo: z.boolean(),
+});
+export type MeResponse = z.infer<typeof MeResponseSchema>;
+
 export const MusicConnectorStatusResponseSchema = z.object({
   linked: z.boolean(),
   provider: z.literal("spotify"),
