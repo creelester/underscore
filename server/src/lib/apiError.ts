@@ -14,6 +14,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   EMAIL_EXISTS: 409,
   SPOTIFY_NOT_LINKED: 409,
   SPOTIFY_APP_BLOCKED: 502,
+  YOUTUBE_QUOTA_SPENT: 503,
   RATE_LIMITED: 429,
   UPSTREAM_UNAVAILABLE: 502,
 };
@@ -79,6 +80,17 @@ export class ApiError extends Error {
       "SPOTIFY_APP_BLOCKED",
       "Spotify is not answering catalogue searches right now. That is on our side, not yours.",
       { cause: detail },
+    );
+  }
+
+  /**
+   * YouTube allows the whole project 100 searches a day, in a bucket of its own. Not
+   * retryable: the limit resets at midnight Pacific, so a retry walks straight back in.
+   */
+  static youtubeQuotaSpent() {
+    return new ApiError(
+      "YOUTUBE_QUOTA_SPENT",
+      "YouTube has answered all it will today. The Find link on each track still works.",
     );
   }
 

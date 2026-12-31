@@ -5,6 +5,7 @@ import {
   GeneratePlaylistRequestSchema,
   PlaylistSchema,
   UpdateExportRequestSchema,
+  YoutubeQueueResponseSchema,
 } from "@underscore/shared";
 import { ApiError } from "../lib/apiError";
 import { asyncHandler } from "../lib/asyncHandler";
@@ -14,6 +15,7 @@ import { perUserLimit } from "../middleware/rateLimit";
 import { requireSession } from "../middleware/requireSession";
 import { exportPlaylist, syncPlaylist } from "../services/playlistExporter";
 import { generatePlaylist } from "../services/playlistGenerator";
+import { buildYoutubeQueue } from "../services/youtubeQueue";
 
 export const playlistsRouter = Router();
 
@@ -81,5 +83,21 @@ playlistsRouter.put(
     const synced = await syncPlaylist(req.user!.id, req.params.playlistId, update.data);
 
     res.json(ExportPlaylistResponseSchema.parse(synced));
+  }),
+);
+
+/**
+ * POST /api/playlists/:playlistId/youtube — the playlist as a YouTube queue, resolving
+ * whatever is not already cached. Metered: YouTube gives the whole project 100 searches
+ * a day, so one reader must not be able to spend them all.
+ */
+playlistsRouter.post(
+  "/:playlistId/youtube",
+  requireSession,
+  perUserLimit(10),
+  asyncHandler(async (req, res) => {
+    const queue = await buildYoutubeQueue(req.user!.id, req.params.playlistId);
+
+    res.json(YoutubeQueueResponseSchema.parse(queue));
   }),
 );

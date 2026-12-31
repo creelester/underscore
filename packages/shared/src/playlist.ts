@@ -70,6 +70,19 @@ export function youtubeSearchUrl(artist: string, name: string): string {
   return `https://www.youtube.com/results?search_query=${query}`;
 }
 
+/** What one `watch_videos` URL will carry. A playlist is ~20, so it is never reached. */
+export const YOUTUBE_QUEUE_LIMIT = 50;
+
+/**
+ * A YouTube queue of resolved videos, played in order. Untitled, saved to no library and
+ * not editable — rebuilding the URL is the only way to change it — but it needs no
+ * account on either side, which is what makes it reachable for every reader.
+ */
+export function youtubeQueueUrl(videoIds: string[]): string {
+  const ids = videoIds.slice(0, YOUTUBE_QUEUE_LIMIT).join(",");
+  return `https://www.youtube.com/watch_videos?video_ids=${ids}`;
+}
+
 export const PlaylistSchema = z.object({
   id: z.string(),
   name: z.string().trim().min(1).max(MAX_PLAYLIST_NAME_LENGTH),

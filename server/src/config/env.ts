@@ -30,6 +30,9 @@ const EnvSchema = z
     SPOTIFY_CLIENT_SECRET: z.string().default(""),
     ANTHROPIC_API_KEY: z.string().optional(),
     GOOGLE_BOOKS_API_KEY: z.string().optional(),
+    // Unset is a real answer: without it the queue is simply not offered, and every other
+    // way to hear a track — the per-track YouTube search — needs no key at all.
+    YOUTUBE_API_KEY: z.string().optional(),
     // Empty too: without them the mailer logs the code instead of sending it, which is
     // what development and the e2e stack want.
     RESEND_API_KEY: z.string().default(""),
@@ -37,6 +40,7 @@ const EnvSchema = z
     // Overridable so the e2e stack can point at a fixture server and never reach a live
     // third-party API. Unset means the real endpoint.
     GOOGLE_BOOKS_BASE_URL: z.string().url().default("https://www.googleapis.com/books/v1"),
+    YOUTUBE_API_BASE_URL: z.string().url().default("https://www.googleapis.com/youtube/v3"),
     ANTHROPIC_BASE_URL: z.string().url().optional(),
     SPOTIFY_ACCOUNTS_BASE_URL: z.string().url().default("https://accounts.spotify.com"),
     SPOTIFY_API_BASE_URL: z.string().url().default("https://api.spotify.com/v1"),
