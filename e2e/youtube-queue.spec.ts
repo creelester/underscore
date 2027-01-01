@@ -17,7 +17,7 @@ import {
 
 /**
  * Playing a playlist as a YouTube queue — `POST /api/playlists/:id/youtube` behind the
- * screen's `Play on YouTube`.
+ * screen's `Listen on YouTube`.
  *
  * The queue is what a playlist Spotify never resolved has instead of Save and Play: a
  * `watch_videos` URL, which needs no account on either side. So every test here scores a
@@ -43,14 +43,14 @@ const BOOK = fixtureBook(REFUSED_BOOK_ID);
 const RESOLVED_BOOK = fixtureBook("e2e-ash");
 
 /**
- * Copy, for want of a `testID` on either the button or the toast. `Play on YouTube` is
+ * Copy, for want of a `testID` on either the button or the toast. `Listen on YouTube` is
  * app/src/components/playlist-view.tsx and its actions sheet; the two messages are the
  * server's `YOUTUBE_QUOTA_SPENT` (server/src/lib/apiError.ts) and the view's own fallback.
  */
 const COPY = {
-  playOnYoutube: "Play on YouTube",
-  quotaSpent: "YouTube has answered all it will today. The Find link on each track still works.",
-  nothingFound: "YouTube had none of these. The Find link on a track still works.",
+  listenOnYoutube: "Listen on YouTube",
+  quotaSpent: "YouTube has answered all it will today. Each track still links out to a search.",
+  nothingFound: "YouTube had none of these. Each track still links out to a search.",
 } as const;
 
 /** The fixture server's YouTube: what it answers for a scope, and what it was asked. */
@@ -158,7 +158,7 @@ async function openFromLibrary(page: Page, saved: SavedPlaylist) {
   await expect(page).toHaveURL(new RegExp(`/playlist/${saved.id}$`));
 }
 
-const queueButton = (page: Page) => page.getByRole("button", { name: COPY.playOnYoutube });
+const queueButton = (page: Page) => page.getByRole("button", { name: COPY.listenOnYoutube });
 
 /**
  * What the queue URL should be: every anchor's video, in the playlist's own order, under
@@ -226,7 +226,7 @@ test("says the day's searches are spent and stays on the playlist", async ({
   expect(opened).toEqual([]);
 });
 
-test("points at the per-track Find link when YouTube has none of them", async ({
+test("points at the per-track search link when YouTube has none of them", async ({
   page,
   upstream,
   opened,

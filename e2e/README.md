@@ -144,7 +144,7 @@ those paths inline, `spotify-refusal.spec.ts` through a `refuseCatalogue` one, a
 ### The YouTube queue
 
 `youtube-queue.spec.ts` scores a playlist with catalogue search refused and presses
-the `Play on YouTube` the refusal leaves on the screen. The fixture resolves each
+the `Listen on YouTube` the refusal leaves on the screen. The fixture resolves each
 track to a deterministic video id (`fixtureVideoId`, derived from the anchor, so the
 spec builds the URL it expects out of the same function), and `answer` makes a scope
 answer nothing at all or the quota 403 — Google's shape, a 403 whose
