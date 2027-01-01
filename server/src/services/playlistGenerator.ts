@@ -3,6 +3,7 @@ import {
   PlaylistSchema,
   anchorKey,
   defaultPlaylistName,
+  type AnchorSuggestion,
   type BookDetail,
   type GeneratePlaylistRequest,
   type ManualBook,
@@ -130,6 +131,31 @@ async function recentTracks(userId: string): Promise<string[]> {
 }
 
 /**
+ * Claude's anchors as tracks nothing confirmed. Deduplicated on `anchorKey`, which is the
+ * row's identity here — two anchors that name one recording would otherwise be two rows.
+ */
+function unresolved(anchors: AnchorSuggestion[]): Track[] {
+  const seen = new Set<string>();
+
+  return anchors.flatMap(({ artist, title }) => {
+    const key = anchorKey(artist, title);
+    if (seen.has(key)) return [];
+    seen.add(key);
+
+    return [
+      {
+        spotifyTrackId: null,
+        name: title,
+        artist,
+        albumArtUrl: null,
+        durationMs: null,
+        youtubeVideoId: null,
+      },
+    ];
+  });
+}
+
+/**
  * Deduplicated across playlists: the catalog metadata behind a Spotify id is the same
  * for everyone. A track no catalogue resolved has no id, so it dedupes on `anchorKey`
  * instead — `artist|name`, which is all Claude gave us.
@@ -178,12 +204,13 @@ export async function generatePlaylist(
   const exclude = await recentTracks(userId);
 
   let suggested = await suggestAnchors({ profile, book: bookRef, context, exclude });
-  let tracks = await resolveAnchors(suggested.tracks);
+  let { tracks, catalogueBlocked } = await resolveAnchors(suggested.tracks);
 
   // Claude names tracks that turn out not to exist in the catalog; too few surviving
   // means the suggestions were the problem, so ask once more before settling — this time
-  // ruling out what it just named, since none of that resolved.
-  const regenerated = tracks.length < REGENERATE_BELOW;
+  // ruling out what it just named, since none of that resolved. Not when the app itself
+  // is refused: every anchor would answer the same, and the ask is billed.
+  const regenerated = !catalogueBlocked && tracks.length < REGENERATE_BELOW;
   if (regenerated) {
     const tried = suggested.tracks.map(({ artist, title }) => `${artist} — ${title}`);
     suggested = await suggestAnchors({
@@ -192,8 +219,12 @@ export async function generatePlaylist(
       context,
       exclude: [...exclude, ...tried],
     });
-    tracks = await resolveAnchors(suggested.tracks);
+    ({ tracks, catalogueBlocked } = await resolveAnchors(suggested.tracks));
   }
+
+  // Claude's list stands without a catalogue behind it: names and artists, nothing that
+  // only Spotify knows. Better than the dead end a refusal used to be.
+  if (catalogueBlocked && tracks.length === 0) tracks = unresolved(suggested.tracks);
 
   if (tracks.length === 0) {
     throw ApiError.upstreamUnavailable("No suggested track could be found on Spotify");
