@@ -132,7 +132,7 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
     try {
       const { url, resolved, total } = await youtube.mutateAsync();
       if (resolved === 0) {
-        flash('YouTube had none of these. The Find link on a track still works.');
+        flash('YouTube had none of these. Each track still links out to a search.');
         return;
       }
 
@@ -219,7 +219,7 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
               this list in order. Don't restore the prototype's paragraph above it. */}
           {unresolved && (
             <Button size="lg" disabled={youtube.isPending} onPress={openOnYoutube}>
-              <Text>{youtube.isPending ? 'Finding them on YouTube…' : 'Play on YouTube'}</Text>
+              <Text>{youtube.isPending ? 'Finding them on YouTube…' : 'Listen on YouTube'}</Text>
             </Button>
           )}
 

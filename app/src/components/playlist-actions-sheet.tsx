@@ -55,7 +55,7 @@ export function PlaylistActionsSheet({
         ]
       : []),
     ...(canQueueOnYoutube
-      ? [{ icon: ListVideo, label: 'Play on YouTube', onPress: onOpenYoutube }]
+      ? [{ icon: ListVideo, label: 'Listen on YouTube', onPress: onOpenYoutube }]
       : []),
     { icon: Share2, label: 'Share', onPress: onShare },
     { icon: X, label: 'Delete playlist', onPress: onDelete, isDestructive: true },
