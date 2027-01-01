@@ -187,21 +187,8 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
             )}
           </View>
 
-          {/* Ours, where the design has no state for it: the list exists but nothing
-              backs it, so saying so beats a row of controls that cannot work. */}
-          {unresolved && (
-            <View className="gap-1">
-              <Text className="text-foreground font-display text-body">
-                Not matched to a music service.
-              </Text>
-              <Text className="text-ink-muted font-body text-body-sm">
-                Spotify turned us away while this was scored, so these are Claude&apos;s
-                picks on their own — no artwork and no lengths. Find opens a YouTube
-                search for any of them.
-              </Text>
-            </View>
-          )}
-
+          {/* Cristina's call: an unresolved list carries no control and no explanation
+              here, so don't restore the prototype's paragraph on a later read. */}
           {!unresolved && (
             <View className="flex-row items-center gap-3">
               <Button size="lg" className="flex-1" disabled={isPending} onPress={save}>
@@ -218,16 +205,6 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
                 onPress={openInSpotify}
               />
             </View>
-          )}
-
-          {/* Ours, where the design has no state for it. Said before the attempt because
-              Spotify turns an unapproved account away at its own consent screen, leaving
-              us no error to report. */}
-          {!unresolved && status && !status.linked && (
-            <Text className="text-ink-faint font-body text-body-sm">
-              Spotify only approves a few accounts for a demo app, so saving and opening may
-              not work for you.
-            </Text>
           )}
 
           <View>
