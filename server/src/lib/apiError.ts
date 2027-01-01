@@ -90,7 +90,7 @@ export class ApiError extends Error {
   static youtubeQuotaSpent() {
     return new ApiError(
       "YOUTUBE_QUOTA_SPENT",
-      "YouTube has answered all it will today. The Find link on each track still works.",
+      "YouTube has answered all it will today. Each track still links out to a search.",
     );
   }
 
