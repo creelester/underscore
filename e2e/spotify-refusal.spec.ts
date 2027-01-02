@@ -40,11 +40,11 @@ const SEARCH_TERM = "cinder";
 const SCORING_FAILED = "We couldn't score this one.";
 
 /**
- * The hero's summary line. A runtime of nothing is also what proves the refusal
- * happened: only a catalogue knows how long a track is, so a generation that had
- * resolved these thirty would say an hour and a half here.
+ * The hero's summary line, and what proves the refusal happened: only a catalogue knows
+ * how long a track is, so the runtime is dropped rather than printed as `0 min`. A
+ * generation that had resolved these thirty would say an hour and a half beside them.
  */
-const SUMMARY = `${ANCHOR_COUNT} tracks · 0 min`;
+const SUMMARY = `${ANCHOR_COUNT} tracks`;
 
 const test = base.extend<{ refuseCatalogue: () => Promise<void> }>({
   refuseCatalogue: async ({}, use) => {

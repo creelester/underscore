@@ -1,12 +1,15 @@
-import { type Mood, type Track } from '@underscore/shared';
+import { youtubeSearchUrl, type Mood, type Track } from '@underscore/shared';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { ExternalLink as ExternalLinkIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
+import { ExternalLink } from '@/components/external-link';
 import { Text } from '@/components/ui/text';
 import { moodGradient } from '@/lib/gradients';
 import { trackDuration } from '@/lib/playlist-display';
 import { MOTION } from '@/lib/theme';
+import { useTheme } from '@/lib/use-theme';
 
 /**
  * One track in a playlist. Not pressable, unlike the design's row: tapping it there opens
@@ -20,8 +23,11 @@ import { MOTION } from '@/lib/theme';
 
 const TILE = 42;
 const TILE_RADIUS = 6;
+const LINK_ICON = 14;
 
 export function TrackRow({ track, mood }: { track: Track; mood: Mood }) {
+  const { theme } = useTheme();
+
   return (
     <View className="border-border flex-row items-center gap-3 border-b py-3">
       <View
@@ -50,11 +56,19 @@ export function TrackRow({ track, mood }: { track: Track; mood: Mood }) {
         </Text>
       </View>
 
-      {/* Only a catalogue knows a length; a track Claude named alone has none. */}
-      {track.durationMs !== null && (
+      {/* Only a catalogue knows a length. Where there is none, the slot carries the
+          one way to actually hear the track instead — a YouTube search, which costs no
+          API quota and needs no account. Resolved rows keep the design's duration. */}
+      {track.durationMs !== null ? (
         <Text className="text-ink-faint font-mono text-eyebrow">
           {trackDuration(track.durationMs)}
         </Text>
+      ) : (
+        <ExternalLink
+          aria-label={`Find ${track.name} on YouTube`}
+          href={youtubeSearchUrl(track.artist, track.name)}>
+          <ExternalLinkIcon size={LINK_ICON} strokeWidth={1.75} color={theme.primary} />
+        </ExternalLink>
       )}
     </View>
   );

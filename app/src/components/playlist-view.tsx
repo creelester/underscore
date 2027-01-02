@@ -1,5 +1,6 @@
 import {
   DEFAULT_MOOD,
+  isUnresolved,
   spotifyPlaylistDeepLink,
   spotifyPlaylistWebUrl,
   type Playlist,
@@ -54,6 +55,8 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
 
   const moods = playlist.moodProfile.mood;
   const isSaved = !!playlist.spotifyPlaylistId;
+  // Nothing resolved, so every Spotify control here would act on tracks it has no id for.
+  const unresolved = isUnresolved(playlist);
   const isPending = link.isPending || exportPlaylist.isPending || sync.isPending;
 
   /** Connects Spotify if it is not yet. False means the reader has been told why not. */
@@ -177,37 +180,31 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
               {moodSentence(playlist.moodProfile)}
             </Text>
             <Text className="text-ink-faint font-body text-body-sm">{summary}</Text>
-            {isSaved && (
+            {isSaved && !unresolved && (
               <Text className="text-ink-faint font-mono mt-[2px] text-[12px]">
                 {sync.isPending ? 'Syncing with Spotify…' : 'Synced with Spotify'}
               </Text>
             )}
           </View>
 
-          <View className="flex-row items-center gap-3">
-            <Button size="lg" className="flex-1" disabled={isPending} onPress={save}>
-              <Text>{isSaved ? 'Saved ✓' : 'Save to Spotify'}</Text>
-            </Button>
-            {/* The design plays here in-app. There is no in-app player, and the MVP's
-                playback is the hand-off, so this opens Spotify — saving first if needed. */}
-            <Button
-              size="lg"
-              icon={Play}
-              iconFill
-              aria-label="Open in Spotify"
-              disabled={isPending}
-              onPress={openInSpotify}
-            />
-          </View>
-
-          {/* Ours, where the design has no state for it. Said before the attempt because
-              Spotify turns an unapproved account away at its own consent screen, leaving
-              us no error to report. */}
-          {status && !status.linked && (
-            <Text className="text-ink-faint font-body text-body-sm">
-              Spotify only approves a few accounts for a demo app, so saving and opening may
-              not work for you.
-            </Text>
+          {/* Cristina's call: an unresolved list carries no control and no explanation
+              here, so don't restore the prototype's paragraph on a later read. */}
+          {!unresolved && (
+            <View className="flex-row items-center gap-3">
+              <Button size="lg" className="flex-1" disabled={isPending} onPress={save}>
+                <Text>{isSaved ? 'Saved ✓' : 'Save to Spotify'}</Text>
+              </Button>
+              {/* The design plays here in-app. There is no in-app player, and the MVP's
+                  playback is the hand-off, so this opens Spotify — saving first if needed. */}
+              <Button
+                size="lg"
+                icon={Play}
+                iconFill
+                aria-label="Open in Spotify"
+                disabled={isPending}
+                onPress={openInSpotify}
+              />
+            </View>
           )}
 
           <View>
@@ -240,6 +237,7 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
         onClose={() => setActionsOpen(false)}
         title={playlist.name}
         summary={summary}
+        canSync={!unresolved}
         onSync={resync}
         onShare={share}
         onDelete={confirmDelete}
