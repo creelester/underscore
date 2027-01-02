@@ -1,10 +1,15 @@
-import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
 import { SPOTIFY_PLAYLIST_SCOPES } from "@underscore/shared";
 
 import { FIXTURE_BOOKS, type FixtureBook } from "./catalog";
-import { FIXTURE_SPOTIFY_IMAGES, readerSpotify } from "./spotify-user";
+import {
+  FIXTURE_SPOTIFY_IMAGES,
+  REFUSE_WEB_API_PARAM,
+  consentCode,
+  readerSpotify,
+  refusesWebApi,
+} from "./spotify-user";
 import {
   PREMIUM_REFUSAL,
   REFUSED_BOOK_ID,
@@ -158,11 +163,15 @@ function handleMessages(res: ServerResponse, raw: string) {
   sendJson(res, 200, toMessage(book.analysis));
 }
 
-/** The bearer token, or the status Spotify would answer without a usable one. */
-function authorize(req: IncomingMessage): { token: string } | { status: number } {
+type Refusal = { status: number; blocked?: boolean };
+
+/** The bearer token, or the refusal Spotify would answer without a usable one. */
+function authorize(req: IncomingMessage): { token: string } | Refusal {
   const header = req.headers.authorization;
   const token = header?.startsWith("Bearer ") ? header.slice("Bearer ".length) : undefined;
   if (!token) return { status: 401 };
+
+  if (refusesWebApi(token)) return { status: 403, blocked: true };
 
   const revoked = readerSpotify.revokedStatus(token);
   return revoked ? { status: revoked } : { token };
@@ -170,6 +179,12 @@ function authorize(req: IncomingMessage): { token: string } | { status: number }
 
 function spotifyError(res: ServerResponse, status: number, message: string) {
   sendJson(res, status, { error: { status, message } });
+}
+
+/** A refused app answers in plain text; everything else in Spotify's JSON envelope. */
+function refuse(res: ServerResponse, refusal: Refusal) {
+  if (refusal.blocked) sendText(res, 403, PREMIUM_REFUSAL);
+  else spotifyError(res, refusal.status, "No usable token");
 }
 
 type ItemsRequest = { uris?: string[] };
@@ -215,7 +230,8 @@ const server = createServer(async (req, res) => {
   // request carried, which is our own callback.
   if (req.method === "GET" && url.pathname === "/authorize") {
     const back = new URL(url.searchParams.get("redirect_uri") ?? "");
-    back.searchParams.set("code", `fixture-code-${randomUUID()}`);
+    // Marked where the spec asked for a grant Spotify refuses every Web API call on.
+    back.searchParams.set("code", consentCode(url.searchParams.has(REFUSE_WEB_API_PARAM)));
     back.searchParams.set("state", url.searchParams.get("state") ?? "");
 
     res.writeHead(302, { Location: back.toString() });
@@ -243,18 +259,16 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  // Who the reader is, which is what the callback asks for before it stores the grant.
+  // The reader's picture, which is all the callback asks for before it stores the grant —
+  // and the one Web API call the connect flow makes, so a refusal here is the whole bug.
   if (req.method === "GET" && url.pathname === "/me") {
     const auth = authorize(req);
     if ("status" in auth) {
-      spotifyError(res, auth.status, "No usable token");
+      refuse(res, auth);
       return;
     }
 
-    sendJson(res, 200, {
-      id: `fixture-spotify-user-${auth.token}`,
-      images: FIXTURE_SPOTIFY_IMAGES,
-    });
+    sendJson(res, 200, { images: FIXTURE_SPOTIFY_IMAGES });
     return;
   }
 
@@ -303,7 +317,7 @@ const server = createServer(async (req, res) => {
     const raw = await readBody(req);
     const auth = authorize(req);
     if ("status" in auth) {
-      spotifyError(res, auth.status, "No usable token");
+      refuse(res, auth);
       return;
     }
 
@@ -317,7 +331,7 @@ const server = createServer(async (req, res) => {
     const raw = await readBody(req);
     const auth = authorize(req);
     if ("status" in auth) {
-      spotifyError(res, auth.status, "No usable token");
+      refuse(res, auth);
       return;
     }
 
@@ -349,7 +363,7 @@ const server = createServer(async (req, res) => {
     const raw = await readBody(req);
     const auth = authorize(req);
     if ("status" in auth) {
-      spotifyError(res, auth.status, "No usable token");
+      refuse(res, auth);
       return;
     }
 

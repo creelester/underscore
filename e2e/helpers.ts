@@ -128,6 +128,16 @@ export function playlistHeader(page: Page) {
 }
 
 /**
+ * Opens a saved playlist by pressing its library row, from the library itself. A dynamic
+ * route has no page of its own in the static export, so `/playlist/<id>` is only
+ * reachable this way.
+ */
+export async function openFromLibrary(page: Page, saved: SavedPlaylist) {
+  await page.getByRole("button", { name: expectedPlaylistName(saved.book) }).click();
+  await expect(page).toHaveURL(new RegExp(`/playlist/${saved.id}$`));
+}
+
+/**
  * Asserts `anchor` is listed as a track row. A row is album art and two lines, so the
  * artist is asserted inside the title's parent: the pairing is what says the two belong
  * to one track rather than to two.

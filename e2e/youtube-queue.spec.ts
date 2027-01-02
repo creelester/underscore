@@ -10,6 +10,7 @@ import {
   createShelf,
   expectedPlaylistName,
   logIn,
+  openFromLibrary,
   signUpOverApi,
   type Account,
   type SavedPlaylist,
@@ -147,15 +148,6 @@ async function scoreUnresolved(upstream: Upstream, label: string): Promise<Unres
   } finally {
     await api.dispose();
   }
-}
-
-/**
- * Opens a saved playlist by pressing its library row. A dynamic route has no page of its
- * own in the static export, so `/playlist/<id>` is only reachable this way.
- */
-async function openFromLibrary(page: Page, saved: SavedPlaylist) {
-  await page.getByRole("button", { name: expectedPlaylistName(saved.book) }).click();
-  await expect(page).toHaveURL(new RegExp(`/playlist/${saved.id}$`));
 }
 
 const queueButton = (page: Page) => page.getByRole("button", { name: COPY.listenOnYoutube });

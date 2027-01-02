@@ -87,17 +87,24 @@ export function anchorsForBook(googleBooksId?: string, scope?: string): FixtureA
 /** Spotify's own words when the account owning the app has no Premium, as plain text. */
 export const PREMIUM_REFUSAL = "Active premium subscription required for the owner of the app";
 
-const refusedScopes = new Set<string>();
+/** How many tests are asking for each scope, not whether one is — see `refuse`. */
+const refusedScopes = new Map<string, number>();
 
 /**
  * Which scopes catalogue search refuses, as the control surface in `upstream-server.ts`
  * sets it. Lives here rather than in `spotify-user.ts` because what scopes it is the
  * anchors above; a spec reads and writes it over HTTP, so the copy this module has inside
  * a Playwright worker is inert.
+ *
+ * Held rather than set: both projects run every spec, so two copies of the same test ask
+ * for the default scope at once, and a plain flag let the first to finish clear the
+ * refusal out from under a generation the second still had in flight.
  */
 export const spotifyCatalogue = {
   refuse(refused: boolean, scope = REFUSED_SCOPE) {
-    if (refused) refusedScopes.add(scope);
+    const held = refusedScopes.get(scope) ?? 0;
+    if (refused) refusedScopes.set(scope, held + 1);
+    else if (held > 1) refusedScopes.set(scope, held - 1);
     else refusedScopes.delete(scope);
   },
 
