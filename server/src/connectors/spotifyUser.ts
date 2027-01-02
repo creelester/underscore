@@ -4,6 +4,7 @@ import { spotifyPlaylistWebUrl } from "@underscore/shared";
 import { env } from "../config/env";
 import { ApiError } from "../lib/apiError";
 import { createHttpClient } from "../lib/http";
+import { refusalDetail } from "./spotifyRefusal";
 
 /**
  * The playlist calls made on the reader's own token. Separate from `spotify.ts`, which
@@ -16,8 +17,8 @@ import { createHttpClient } from "../lib/http";
 const api = createHttpClient({
   baseURL: env.SPOTIFY_API_BASE_URL,
   name: "Spotify",
-  // All three are answers we translate rather than outages: the token lapsed, it predates
-  // the playlist scope, or the reader deleted the playlist on their side.
+  // All three are answers we translate rather than outages: the token lapsed, Spotify is
+  // refusing the app, or the reader deleted the playlist on their side.
   passThroughStatuses: [401, 403, 404],
 });
 
@@ -28,10 +29,15 @@ const CreatedPlaylistSchema = z.object({
 
 export type CreatedPlaylist = { spotifyPlaylistId: string; webUrl: string };
 
-/** 401 is a lapsed token; 403 is a token granted before we asked for the playlist scope. */
+/**
+ * 401 is a lapsed token. 403 is Spotify refusing the app, not the grant: a grant short of
+ * the playlist scopes already reports `linked: false` from `spotifyLinkStatus`, so the app
+ * never offers export on one. Answering it with `spotifyNotLinked` told a connected reader
+ * to connect, and connecting is refused for the same reason — a loop with no way out.
+ */
 function assertAuthorized(response: AxiosResponse) {
   if (response.status === 401) throw ApiError.spotifyTokenExpired();
-  if (response.status === 403) throw ApiError.spotifyNotLinked();
+  if (response.status === 403) throw ApiError.spotifyAppBlocked(refusalDetail(response.data));
 }
 
 function authorized(token: string) {
