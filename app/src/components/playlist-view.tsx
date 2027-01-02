@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { AppTabBar } from '@/components/ui/tab-bar';
 import { Text } from '@/components/ui/text';
 import { Toast } from '@/components/ui/toast';
+import { useCanQueueOnYoutube } from '@/features/account/use-me';
 import { useDeletePlaylist } from '@/features/bookshelf/use-delete-playlist';
 import { useLinkSpotify } from '@/features/music-connector/use-link-spotify';
 import { useMusicConnectorStatus } from '@/features/music-connector/use-music-connector-status';
@@ -59,6 +60,7 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
   const isSaved = !!playlist.spotifyPlaylistId;
   // Nothing resolved, so every Spotify control here would act on tracks it has no id for.
   const unresolved = isUnresolved(playlist);
+  const youtubeConfigured = useCanQueueOnYoutube();
   const isPending = link.isPending || exportPlaylist.isPending || sync.isPending;
 
   /** Connects Spotify if it is not yet. False means the reader has been told why not. */
@@ -217,7 +219,7 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
           {/* Ours, and Cristina's call that the button is the whole answer: a YouTube
               queue is a URL rather than a saved playlist, so it is the one way to hear
               this list in order. Don't restore the prototype's paragraph above it. */}
-          {unresolved && (
+          {unresolved && youtubeConfigured && (
             <Button size="lg" disabled={youtube.isPending} onPress={openOnYoutube}>
               <Text>{youtube.isPending ? 'Finding them on YouTube…' : 'Listen on YouTube'}</Text>
             </Button>
@@ -272,7 +274,7 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
         title={playlist.name}
         summary={summary}
         canSync={!unresolved}
-        canQueueOnYoutube={!unresolved}
+        canQueueOnYoutube={!unresolved && youtubeConfigured}
         onSync={resync}
         onOpenYoutube={openOnYoutube}
         onShare={share}

@@ -166,6 +166,9 @@ export const MeResponseSchema = z.object({
     emailVerified: z.boolean(),
   }),
   isDemo: z.boolean(),
+  // What this deployment can do, not what this reader may do: the YouTube queue needs a
+  // key the environment may not carry, and a button that cannot work is worse than none.
+  youtubeQueue: z.boolean(),
 });
 export type MeResponse = z.infer<typeof MeResponseSchema>;
 
