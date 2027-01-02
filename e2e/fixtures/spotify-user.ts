@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 /**
  * The state behind user-level Spotify: the playlists the export routes put in "the
  * reader's account", and the tokens a spec has made Spotify refuse.
@@ -70,11 +72,33 @@ export const readerSpotify = {
     revoked.set(token, status);
   },
 
-  /** 401 for a lapsed token, 403 for one granted before we asked for the playlist scope. */
+  /** 401 for a lapsed token, 403 for Spotify refusing the app on that reader's calls. */
   revokedStatus(token: string) {
     return revoked.get(token);
   },
 };
+
+/**
+ * A grant every Web API call is refused on — what Spotify answers while the account that
+ * owns the app holds no Premium. A spec asks for one by putting this on the consent URL.
+ *
+ * The refusal rides the grant rather than a flag on the fixture server: one process
+ * serves every worker, so a flag would also refuse whichever connect was in flight
+ * beside the spec that set it.
+ */
+export const REFUSE_WEB_API_PARAM = "e2e_refuse_web_api";
+
+/** Survives the code→token exchange, which is how `/me` and `/me/playlists` see it. */
+const REFUSED_GRANT = "web-api-refused";
+
+/** The code the consent screen mints, marked where the spec asked to be refused. */
+export function consentCode(refuseWebApi: boolean): string {
+  return `fixture-code-${refuseWebApi ? `${REFUSED_GRANT}-` : ""}${randomUUID()}`;
+}
+
+export function refusesWebApi(token: string): boolean {
+  return token.includes(REFUSED_GRANT);
+}
 
 /** What `GET /me` serves as the reader's picture, and what the connector should store. */
 export const FIXTURE_SPOTIFY_AVATAR_URL = "https://i.scdn.co/image/e2e-fixture-avatar-640";

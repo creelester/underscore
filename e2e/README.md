@@ -78,7 +78,9 @@ because the fixture server is one process shared by every worker: a refusal keye
 nothing would 403 whichever other generation was in flight beside the spec that asked
 for it. `spotify-refusal.spec.ts` sets it through a fixture that clears it in
 teardown, and asserts what the reader gets — Claude's list, saved, instead of an
-error screen.
+error screen. A scope is *held* rather than flagged, counting the tests asking for
+it: both projects run that spec, so two copies of one test ask for the default scope
+at once and the first to finish must not clear it out from under the second.
 
 ### Anchor scopes
 
@@ -132,7 +134,7 @@ namespaced under `/e2e/` so it can never shadow a Spotify path:
 | ----------------------------------------- | ---------------------------------------------- |
 | `GET /e2e/spotify/playlists?token=…`      | what that reader's token created, in order     |
 | `DELETE /e2e/spotify/playlists/:id`       | the reader deleting it in Spotify; next sync 404s |
-| `POST /e2e/spotify/revoke {token,status}` | make Spotify answer that token 401 or 403      |
+| `POST /e2e/spotify/revoke {token,status}` | make Spotify answer that token 401 (a lapsed grant) or 403 (the app refused) |
 | `POST /e2e/spotify/refuse-catalogue {refused,scope}` | 403 every catalogue search for that scope's anchors — the refusable book's, where no scope is given |
 | `POST /e2e/youtube/answer {scope,answer}` | what `search.list` answers that scope: `found`, `none` or `quota-spent` |
 | `GET /e2e/youtube/searches?scope=…`      | every query YouTube was asked under that scope, in order |
@@ -161,10 +163,20 @@ Better Auth's: `beginSpotifyAuth` builds the authorize URL from
 `SPOTIFY_ACCOUNTS_BASE_URL`, so `GET /authorize` on the fixture server stands in for
 the consent screen and redirects straight back to whatever `redirect_uri` it was
 given. `POST /api/token` answers an `authorization_code` grant with an access token,
-a refresh token and the granted scopes, and `GET /me` with the Spotify user id and
-the two profile pictures the callback stores — `FIXTURE_SPOTIFY_AVATAR_URL` in
-`fixtures/spotify-user.ts` is the wider of them, which is the one that reaches
+a refresh token and the granted scopes, and `GET /me` with the two profile pictures
+the callback stores — `FIXTURE_SPOTIFY_AVATAR_URL` in `fixtures/spotify-user.ts` is
+the wider of them, which is the one that reaches
 `GET /api/music-connector/status` as `avatarUrl`.
+
+A spec that wants the grant Spotify *refuses* — every Web API call answered 403,
+which is what it answers while the account owning the app has no Premium — puts
+`REFUSE_WEB_API_PARAM` on the consent request, and `spotify-refusal.spec.ts` does it
+by rewriting that one hop with `page.route`. The marker rides the code into the
+access token, so `/me`, `POST /me/playlists` and the rest refuse **that** reader and
+no other: a flag on the fixture server would also refuse whichever connect was in
+flight in another worker. Connecting on such a grant is the regression that spec
+exists for — the callback used to ask `/me` for a picture, turn the refusal into a
+502, and throw away a grant the reader had already given.
 See [Connecting Spotify in a test](#connecting-spotify-in-a-test).
 
 `server/.env.test` carries the same base URLs, so running the e2e stack by hand

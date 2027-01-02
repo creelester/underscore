@@ -142,6 +142,7 @@ function Profile({ name }: { name: string }) {
       {/* Cristina's call: the Spotify picture, with the design's gradient as the fallback. */}
       {avatarUrl ? (
         <Image
+          testID="profile-avatar"
           source={avatarUrl}
           transition={MOTION.durMed}
           accessibilityIgnoresInvertColors
