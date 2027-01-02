@@ -9,6 +9,7 @@ import { Pool } from "pg";
 import { auth } from "./lib/auth";
 import { env } from "./config/env";
 import { isApiError } from "./lib/apiError";
+import { isYoutubeConfigured } from "./connectors/youtube";
 import { isDemoUser } from "./lib/demo";
 import { requireSession } from "./middleware/requireSession";
 import { bookshelfRouter } from "./routes/bookshelf";
@@ -89,7 +90,11 @@ export function createApp() {
   app.use(express.json());
 
   app.get("/api/me", requireSession, (req, res) => {
-    res.json({ user: req.user, isDemo: isDemoUser(req.user!.email) });
+    res.json({
+      user: req.user,
+      isDemo: isDemoUser(req.user!.email),
+      youtubeQueue: isYoutubeConfigured(),
+    });
   });
 
   app.use("/api/books", booksRouter);
