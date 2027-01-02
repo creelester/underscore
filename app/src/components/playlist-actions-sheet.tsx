@@ -1,4 +1,4 @@
-import { RefreshCw, Share2, X, type LucideIcon } from 'lucide-react-native';
+import { ListVideo, RefreshCw, Share2, X, type LucideIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/ui/sheet';
@@ -20,8 +20,10 @@ export function PlaylistActionsSheet({
   title,
   summary,
   canSync,
+  canQueueOnYoutube,
   onSync,
   onShare,
+  onOpenYoutube,
   onDelete,
   isSyncing,
 }: {
@@ -31,8 +33,11 @@ export function PlaylistActionsSheet({
   summary: string;
   /** False for a playlist no catalogue resolved: there is nothing for Spotify to hold. */
   canSync: boolean;
+  /** False where the screen already offers the queue as a button of its own. */
+  canQueueOnYoutube: boolean;
   onSync: () => void;
   onShare: () => void;
+  onOpenYoutube: () => void;
   onDelete: () => void;
   /** A sync already running; the row says so rather than starting a second one. */
   isSyncing: boolean;
@@ -48,6 +53,9 @@ export function PlaylistActionsSheet({
             onPress: onSync,
           },
         ]
+      : []),
+    ...(canQueueOnYoutube
+      ? [{ icon: ListVideo, label: 'Listen on YouTube', onPress: onOpenYoutube }]
       : []),
     { icon: Share2, label: 'Share', onPress: onShare },
     { icon: X, label: 'Delete playlist', onPress: onDelete, isDestructive: true },

@@ -46,11 +46,15 @@ starts from a clean cache rather than a stale inline of the old one.
 
 ## Third-party upstreams
 
-Google Books, Claude and Spotify are served from `fixtures/upstream-server.ts`, a
-third `webServer` on port 3101. `playwright.config.ts` points the API at it with
-`GOOGLE_BOOKS_BASE_URL`, `ANTHROPIC_BASE_URL`, `SPOTIFY_ACCOUNTS_BASE_URL` and
-`SPOTIFY_API_BASE_URL` — all already overridable in `server/src/config/env.ts` —
+Google Books, Claude, Spotify and YouTube are served from
+`fixtures/upstream-server.ts`, a third `webServer` on port 3101.
+`playwright.config.ts` points the API at it with `GOOGLE_BOOKS_BASE_URL`,
+`ANTHROPIC_BASE_URL`, `SPOTIFY_ACCOUNTS_BASE_URL`, `SPOTIFY_API_BASE_URL` and
+`YOUTUBE_API_BASE_URL` — all already overridable in `server/src/config/env.ts` —
 plus placeholder credentials, since those connectors refuse to run without them.
+YouTube's root is `…:3101/youtube/v3`, the path the live API uses, so its
+`search.list` cannot collide with Spotify's catalogue search on the bare
+`/search`.
 
 Only the third parties are replaced, and only at their own network boundary: the
 server, its routes and its zod schemas are all still under test. That is why no
@@ -75,6 +79,22 @@ nothing would 403 whichever other generation was in flight beside the spec that 
 for it. `spotify-refusal.spec.ts` sets it through a fixture that clears it in
 teardown, and asserts what the reader gets — Claude's list, saved, instead of an
 error screen.
+
+### Anchor scopes
+
+Every anchor carries the label of the set it came from (`Fixture Ensemble 7`,
+`Refused Movement 2`), and that label is the key for anything the fixture server
+remembers about one generation. A book is the coarsest useful scope and often not
+narrow enough: both projects run every spec, so two runs of one test are in flight
+over the same book at once, and the resolved YouTube ids are cached on `Track` rows
+shared across accounts.
+
+`anchorScope()` in `fixtures/tracks.ts` mints a label nothing else in the run can be
+suggested. A spec sends it in as the typed mood — `moodProfile.moodOther`, which
+`anchorPrompt` passes through to Claude verbatim — and the fixture answers that one
+generation with thirty anchors carrying it. `scopedAnchors(scope)` rebuilds the same
+set for the assertions. Every control below takes a scope, and nothing has to be
+cleaned up afterwards: a scope is never asked about twice.
 
 A book carries two genre labels on purpose. `categories` is Google's input, and
 `displayGenre` is what `genresFromCategories()` leaves of it — the label a search
@@ -113,10 +133,28 @@ namespaced under `/e2e/` so it can never shadow a Spotify path:
 | `GET /e2e/spotify/playlists?token=…`      | what that reader's token created, in order     |
 | `DELETE /e2e/spotify/playlists/:id`       | the reader deleting it in Spotify; next sync 404s |
 | `POST /e2e/spotify/revoke {token,status}` | make Spotify answer that token 401 or 403      |
-| `POST /e2e/spotify/refuse-catalogue {refused}` | 403 every catalogue search for the refusable book's anchors |
+| `POST /e2e/spotify/refuse-catalogue {refused,scope}` | 403 every catalogue search for that scope's anchors — the refusable book's, where no scope is given |
+| `POST /e2e/youtube/answer {scope,answer}` | what `search.list` answers that scope: `found`, `none` or `quota-spent` |
+| `GET /e2e/youtube/searches?scope=…`      | every query YouTube was asked under that scope, in order |
 
 `music-connector.spec.ts` reads it through a `spotify` fixture rather than calling
-those paths inline, and `spotify-refusal.spec.ts` through a `refuseCatalogue` one.
+those paths inline, `spotify-refusal.spec.ts` through a `refuseCatalogue` one, and
+`youtube-queue.spec.ts` through an `upstream` one.
+
+### The YouTube queue
+
+`youtube-queue.spec.ts` scores a playlist with catalogue search refused and presses
+the `Listen on YouTube` the refusal leaves on the screen. The fixture resolves each
+track to a deterministic video id (`fixtureVideoId`, derived from the anchor, so the
+spec builds the URL it expects out of the same function), and `answer` makes a scope
+answer nothing at all or the quota 403 — Google's shape, a 403 whose
+`errors[].reason` is `quotaExceeded`, which is the only thing that tells it from a
+key refused the API.
+
+`searches` is what proves the cache: resolving writes the ids to `Track.youtubeVideoId`,
+so a second press should ask YouTube nothing. The queue opens in a new tab on web, so
+the spec stubs `window.open` through `page.exposeFunction` plus `page.addInitScript`
+and asserts the URL it recorded rather than letting the run navigate off the app.
 
 The reader's consent handshake is fixtured as well, because it is ours rather than
 Better Auth's: `beginSpotifyAuth` builds the authorize URL from

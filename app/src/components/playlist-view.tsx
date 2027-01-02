@@ -9,7 +9,7 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { Play } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, Share, View } from 'react-native';
+import { Platform, ScrollView, Share, View } from 'react-native';
 
 import { AppBackdrop } from '@/components/app-backdrop';
 import { DeletePlaylistSheet } from '@/components/delete-playlist-sheet';
@@ -25,6 +25,7 @@ import { useDeletePlaylist } from '@/features/bookshelf/use-delete-playlist';
 import { useLinkSpotify } from '@/features/music-connector/use-link-spotify';
 import { useMusicConnectorStatus } from '@/features/music-connector/use-music-connector-status';
 import { useExportPlaylist, useSyncPlaylist } from '@/features/playlists/use-export-playlist';
+import { useYoutubeQueue } from '@/features/playlists/use-youtube-queue';
 import { isApiError } from '@/lib/api-client';
 import { moodSentence, playlistEyebrow, trackSummary } from '@/lib/playlist-display';
 
@@ -50,6 +51,7 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
   const exportPlaylist = useExportPlaylist(playlist.id);
   const sync = useSyncPlaylist(playlist.id);
   const deletePlaylist = useDeletePlaylist(playlist.id);
+  const youtube = useYoutubeQueue(playlist.id);
 
   const flash = useFlash(setToast);
 
@@ -120,6 +122,31 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
     await Share.share({ message: url, url });
   };
 
+  /**
+   * The queue is a URL, not a saved playlist, so there is nothing to come back to —
+   * opening it is the whole action. Resolving can take a few seconds the first time and
+   * nothing the next, the ids being cached on the tracks themselves.
+   */
+  const openOnYoutube = async () => {
+    setActionsOpen(false);
+    try {
+      const { url, resolved, total } = await youtube.mutateAsync();
+      if (resolved === 0) {
+        flash('YouTube had none of these. Each track still links out to a search.');
+        return;
+      }
+
+      if (resolved < total) flash(`YouTube had ${resolved} of ${total}.`);
+      // A new tab on web, so the reader keeps the app behind it; `openURL` on native,
+      // which hands off to the YouTube app where there is one. `ExternalLink` does the
+      // same split, but takes a static href and the queue URL is only known now.
+      if (Platform.OS === 'web') window.open(url, '_blank');
+      else await Linking.openURL(url);
+    } catch (error) {
+      flash(isApiError(error) ? error.message : 'Could not reach YouTube.');
+    }
+  };
+
   const resync = async () => {
     setActionsOpen(false);
     try {
@@ -187,8 +214,15 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
             )}
           </View>
 
-          {/* Cristina's call: an unresolved list carries no control and no explanation
-              here, so don't restore the prototype's paragraph on a later read. */}
+          {/* Ours, and Cristina's call that the button is the whole answer: a YouTube
+              queue is a URL rather than a saved playlist, so it is the one way to hear
+              this list in order. Don't restore the prototype's paragraph above it. */}
+          {unresolved && (
+            <Button size="lg" disabled={youtube.isPending} onPress={openOnYoutube}>
+              <Text>{youtube.isPending ? 'Finding them on YouTube…' : 'Listen on YouTube'}</Text>
+            </Button>
+          )}
+
           {!unresolved && (
             <View className="flex-row items-center gap-3">
               <Button size="lg" className="flex-1" disabled={isPending} onPress={save}>
@@ -238,7 +272,9 @@ export function PlaylistView({ playlist }: { playlist: Playlist }) {
         title={playlist.name}
         summary={summary}
         canSync={!unresolved}
+        canQueueOnYoutube={!unresolved}
         onSync={resync}
+        onOpenYoutube={openOnYoutube}
         onShare={share}
         onDelete={confirmDelete}
         isSyncing={sync.isPending}

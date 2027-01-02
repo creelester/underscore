@@ -146,6 +146,12 @@ export default defineConfig({
         SPOTIFY_CLIENT_SECRET: "e2e-fixture-client-secret",
         SPOTIFY_ACCOUNTS_BASE_URL: UPSTREAM_URL,
         SPOTIFY_API_BASE_URL: UPSTREAM_URL,
+        // YouTube, for the queue a playlist Spotify never resolved is played as. Its own
+        // path under the fixture server, as on the live API, so `search.list` cannot
+        // collide with Spotify's catalogue search. The key is a placeholder the fixture
+        // never looks at, but it has to be non-empty: unset means no queue at all.
+        YOUTUBE_API_BASE_URL: `${UPSTREAM_URL}/youtube/v3`,
+        YOUTUBE_API_KEY: "e2e-fixture-youtube-key",
         // Empty on purpose, and injected rather than left out: unset here, server/.env's
         // key leaks in and every sign-up in the suite posts a real email to Resend. Empty
         // takes the mailer's console branch instead.

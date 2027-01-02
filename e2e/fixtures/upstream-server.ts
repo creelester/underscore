@@ -8,15 +8,19 @@ import { FIXTURE_SPOTIFY_IMAGES, readerSpotify } from "./spotify-user";
 import {
   PREMIUM_REFUSAL,
   REFUSED_BOOK_ID,
+  anchorParts,
   anchorsForBook,
   parseSearchQuery,
+  parseYoutubeQuery,
+  scopeFromPrompt,
   spotifyCatalogue,
   toSpotifyTrack,
 } from "./tracks";
+import { QUOTA_SPENT, fixtureVideoId, fixtureYoutube, type YoutubeAnswer } from "./youtube";
 
 /**
- * The third-party edge of the e2e stack: Google Books, Claude and Spotify, served from
- * fixtures.
+ * The third-party edge of the e2e stack: Google Books, Claude, Spotify and YouTube,
+ * served from fixtures.
  *
  * The API server points at it through `GOOGLE_BOOKS_BASE_URL` and `ANTHROPIC_BASE_URL`,
  * both already overridable in server/src/config/env.ts, so everything under test is
@@ -37,6 +41,10 @@ import {
  * filled one from a renamed one, plus a control surface under `/e2e/` for the specs to
  * read it back. The reader's consent handshake is fixtured too, now that it is ours and
  * follows `SPOTIFY_ACCOUNTS_BASE_URL`: `/authorize` grants and redirects straight back.
+ *
+ * YouTube's `search.list` is here too, under the same `/youtube/v3` path the live API
+ * uses, because a playlist Spotify never resolved is played as a YouTube queue — and
+ * because that endpoint allows the whole project 100 calls a day, which no run can spend.
  */
 
 const PORT = Number(process.env.E2E_UPSTREAM_PORT ?? 3101);
@@ -118,12 +126,13 @@ function isAnchorRequest(body: MessagesRequest) {
 
 /**
  * The same thirty anchors every time, under whichever title the book carries — bar the
- * one book that gets a set of its own, so a refused catalogue can be scoped to it. A book
- * with no `playlistName` answers without one, which is the path `defaultPlaylistName`
- * exists for — and the reason `name` is optional on the response schema.
+ * one book that gets a set of its own, and a scope a spec minted for one generation, both
+ * so upstream state can be keyed on the names. A book with no `playlistName` answers
+ * without one, which is the path `defaultPlaylistName` exists for — and the reason `name`
+ * is optional on the response schema.
  */
-function anchorTracks(book?: FixtureBook) {
-  return { name: book?.playlistName, tracks: anchorsForBook(book?.googleBooksId) };
+function anchorTracks(book?: FixtureBook, scope?: string) {
+  return { name: book?.playlistName, tracks: anchorsForBook(book?.googleBooksId, scope) };
 }
 
 function handleMessages(res: ServerResponse, raw: string) {
@@ -133,8 +142,9 @@ function handleMessages(res: ServerResponse, raw: string) {
   const book = FIXTURE_BOOKS.find((candidate) => prompt.includes(candidate.title));
 
   if (isAnchorRequest(body)) {
-    // No book on the manual-genre path, which is a nameless generation too.
-    sendJson(res, 200, toMessage(anchorTracks(book)));
+    // No book on the manual-genre path, which is a nameless generation too. A scope rides
+    // in as the typed mood, so a spec's own anchors win over the book's.
+    sendJson(res, 200, toMessage(anchorTracks(book, scopeFromPrompt(prompt))));
     return;
   }
 
@@ -263,6 +273,30 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  // YouTube's search.list, rooted where YOUTUBE_API_BASE_URL points — its own path rather
+  // than the bare `/search` above, as on the live API, so the two cannot collide. One call
+  // per track that is not already cached, and what a scope answers is the spec's to set.
+  if (req.method === "GET" && url.pathname === "/youtube/v3/search") {
+    const query = url.searchParams.get("q") ?? "";
+    const anchor = parseYoutubeQuery(query);
+    const scope = anchor ? anchorParts(anchor).label : undefined;
+    if (scope) fixtureYoutube.record(scope, query);
+
+    const answer = fixtureYoutube.answerFor(scope);
+    if (answer === "quota-spent") {
+      sendJson(res, 403, QUOTA_SPENT);
+      return;
+    }
+
+    // Anything that does not parse as an anchor is a miss too: that is how the server
+    // learns YouTube has no video for a track.
+    const found = anchor && answer === "found";
+    sendJson(res, 200, {
+      items: found ? [{ id: { kind: "youtube#video", videoId: fixtureVideoId(anchor) } }] : [],
+    });
+    return;
+  }
+
   // User-level Spotify, same root as search above but on the reader's own token. The
   // paths are the post-February-2026 `/items` ones, not `/tracks`.
   if (req.method === "POST" && url.pathname === "/me/playlists") {
@@ -348,12 +382,34 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  // Only the refusable book's anchors 403, whatever this is set to, so a generation in
-  // another worker keeps resolving while it is on.
+  // Only one scope's anchors 403, whatever this is set to — the refusable book's unless a
+  // spec names its own — so a generation in another worker keeps resolving while it is on.
   if (req.method === "POST" && url.pathname === "/e2e/spotify/refuse-catalogue") {
-    const { refused } = JSON.parse((await readBody(req)) || "{}") as { refused?: boolean };
-    spotifyCatalogue.refuse(refused ?? true);
-    sendJson(res, 200, { refused: refused ?? true, book: REFUSED_BOOK_ID });
+    const { refused, scope } = JSON.parse((await readBody(req)) || "{}") as {
+      refused?: boolean;
+      scope?: string;
+    };
+    spotifyCatalogue.refuse(refused ?? true, scope);
+    sendJson(res, 200, { refused: refused ?? true, scope: scope ?? REFUSED_BOOK_ID });
+    return;
+  }
+
+  // What YouTube answers one scope's searches with, and what it was asked. Scoped for the
+  // same reason: a spent quota set globally would fail whatever queue was being built
+  // beside the spec that asked for it.
+  if (req.method === "POST" && url.pathname === "/e2e/youtube/answer") {
+    const { scope, answer } = JSON.parse((await readBody(req)) || "{}") as {
+      scope?: string;
+      answer?: YoutubeAnswer;
+    };
+    if (scope && answer) fixtureYoutube.answerWith(scope, answer);
+    sendJson(res, 200, { scope, answer });
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/e2e/youtube/searches") {
+    const scope = url.searchParams.get("scope") ?? "";
+    sendJson(res, 200, { queries: fixtureYoutube.searchesFor(scope) });
     return;
   }
 
