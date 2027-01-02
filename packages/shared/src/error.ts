@@ -10,6 +10,7 @@ export const ErrorCodeSchema = z.enum([
   "EMAIL_EXISTS",
   "SPOTIFY_NOT_LINKED",
   "SPOTIFY_APP_BLOCKED",
+  "YOUTUBE_QUOTA_SPENT",
   "RATE_LIMITED",
   "UPSTREAM_UNAVAILABLE",
 ]);

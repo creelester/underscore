@@ -194,3 +194,14 @@ export const UpdateExportRequestSchema = z.object({
   tracks: z.boolean().optional(),
 });
 export type UpdateExportRequest = z.infer<typeof UpdateExportRequestSchema>;
+
+/**
+ * A queue built from a playlist. `resolved` and `total` differ when YouTube had no match
+ * for a track, which the app says rather than letting a short queue look like a bug.
+ */
+export const YoutubeQueueResponseSchema = z.object({
+  url: z.string(),
+  resolved: z.number().int().nonnegative(),
+  total: z.number().int().nonnegative(),
+});
+export type YoutubeQueueResponse = z.infer<typeof YoutubeQueueResponseSchema>;
