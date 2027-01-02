@@ -52,18 +52,11 @@ export async function connectSpotify(
   await withClient((client) =>
     client.query(
       `INSERT INTO "spotifyConnection"
-         (id, "userId", "spotifyUserId", "accessToken", "refreshToken",
+         (id, "userId", "accessToken", "refreshToken",
           "accessTokenExpiresAt", scope, "createdAt", "updatedAt")
-       SELECT $1, $2, $3, $4, $5, utc + INTERVAL '1 hour', $6, utc, utc
+       SELECT $1, $2, $3, $4, utc + INTERVAL '1 hour', $5, utc, utc
        FROM (SELECT NOW() AT TIME ZONE 'utc' AS utc) AS clock`,
-      [
-        randomUUID(),
-        userId,
-        `spotify-user-${randomUUID()}`,
-        accessToken,
-        `refresh-${randomUUID()}`,
-        scope,
-      ],
+      [randomUUID(), userId, accessToken, `refresh-${randomUUID()}`, scope],
     ),
   );
 }

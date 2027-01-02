@@ -75,7 +75,7 @@ type SpotifyFixture = {
   playlistsFor(token: string): Promise<FixtureSpotifyPlaylist[]>;
   /** As if the reader deleted it in Spotify: the next sync then finds it gone. */
   deleteInSpotify(id: string): Promise<void>;
-  /** Makes Spotify answer this token 401 (lapsed) or 403 (granted without the scope). */
+  /** Makes Spotify answer this token 401 (a lapsed grant) or 403 (the app refused). */
   revoke(token: string, status: 401 | 403): Promise<void>;
 };
 
@@ -480,7 +480,13 @@ test.describe("exporting a playlist to Spotify", () => {
     expect(await storedSpotifyPlaylistId(reader, playlist.id)).toBeNull();
   });
 
-  test("reports a token granted before the playlist scope as unlinked", async ({
+  /**
+   * A grant short of the playlist scopes already reports `linked: false`, so the app
+   * never offers export on one: a 403 here is Spotify refusing the app, not the grant.
+   * Answering it `SPOTIFY_NOT_LINKED` told a connected reader to connect, and connecting
+   * is refused for the same reason — a loop with no way out.
+   */
+  test("reports a refused app rather than telling a connected reader to connect", async ({
     newReader,
     spotify,
   }) => {
@@ -489,10 +495,14 @@ test.describe("exporting a playlist to Spotify", () => {
     await spotify.revoke(reader.spotifyToken, 403);
 
     const response = await exportPlaylist(reader, playlist.id);
-    expect(response.status()).toBe(409);
+    expect(response.status()).toBe(502);
     expect(ApiErrorSchema.parse(await response.json())).toMatchObject({
-      code: "SPOTIFY_NOT_LINKED",
+      code: "SPOTIFY_APP_BLOCKED",
+      retryable: false,
     });
+
+    // Nothing remembered: there is no playlist in Spotify to point at.
+    expect(await storedSpotifyPlaylistId(reader, playlist.id)).toBeNull();
   });
 
   test("refuses a stranger's playlist", async ({ newReader, spotify }) => {
