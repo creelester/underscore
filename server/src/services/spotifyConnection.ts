@@ -18,7 +18,14 @@ const accounts = createHttpClient({
   passThroughStatuses: [400, 401],
 });
 
-const api = createHttpClient({ baseURL: env.SPOTIFY_API_BASE_URL, name: "Spotify" });
+// 403 is an answer, not an outage: Spotify refuses every Web API call while the account
+// owning the app holds no Premium, and the profile below is the only thing here that needs
+// the Web API at all. Connecting must survive it.
+const api = createHttpClient({
+  baseURL: env.SPOTIFY_API_BASE_URL,
+  name: "Spotify",
+  passThroughStatuses: [403, 404],
+});
 
 /** Refresh this far before expiry, so a token cannot lapse mid-export. */
 const EXPIRY_MARGIN_MS = 60_000;
@@ -37,7 +44,6 @@ const TokenSchema = z.object({
 
 /** `images` needs no scope beyond the playlist one we ask for. */
 const ProfileSchema = z.object({
-  id: z.string(),
   images: z.array(z.object({ url: z.string(), width: z.number().nullable() })).optional(),
 });
 
@@ -91,6 +97,19 @@ export async function consumeAuthState(state: string) {
   return row;
 }
 
+/**
+ * The reader's picture, or null when Spotify will not say. Cosmetic, and the only call in
+ * the connect flow that touches the Web API rather than the accounts host — so a refusal
+ * here must not cost the reader the grant they just gave us.
+ */
+async function avatar(accessToken: string): Promise<string | null> {
+  const profile = await api.get("/me", { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (profile.status !== 200) return null;
+
+  const me = ProfileSchema.safeParse(profile.data);
+  return me.success ? widestImage(me.data.images) : null;
+}
+
 export async function completeSpotifyAuth(userId: string, code: string): Promise<void> {
   const response = await accounts.post(
     "/api/token",
@@ -112,18 +131,9 @@ export async function completeSpotifyAuth(userId: string, code: string): Promise
     throw ApiError.upstreamUnavailable("Spotify returned no refresh token");
   }
 
-  const profile = await api.get("/me", {
-    headers: { Authorization: `Bearer ${token.data.access_token}` },
-  });
-  const me = ProfileSchema.safeParse(profile.data);
-  if (!me.success) {
-    throw ApiError.upstreamUnavailable("Spotify returned an unrecognized profile");
-  }
-
   const fields = {
-    spotifyUserId: me.data.id,
     // Null as well as set, so reconnecting clears a picture removed on Spotify.
-    avatarUrl: widestImage(me.data.images),
+    avatarUrl: await avatar(token.data.access_token),
     accessToken: token.data.access_token,
     refreshToken: token.data.refresh_token,
     accessTokenExpiresAt: new Date(Date.now() + token.data.expires_in * 1000),

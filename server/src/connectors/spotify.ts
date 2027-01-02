@@ -3,6 +3,7 @@ import type { AnchorSuggestion, Track } from "@underscore/shared";
 import { env } from "../config/env";
 import { ApiError, isApiError } from "../lib/apiError";
 import { createHttpClient } from "../lib/http";
+import { refusalDetail } from "./spotifyRefusal";
 
 /**
  * App-level Spotify — client credentials, deliberately not Better Auth's Spotify
@@ -23,12 +24,6 @@ const api = createHttpClient({
   // is Spotify refusing the app outright, which it reports in its own words.
   passThroughStatuses: [404, 401, 403],
 });
-
-/** Spotify answers 403 in plain text, not its usual JSON envelope. */
-function refusalDetail(data: unknown): string | undefined {
-  const text = typeof data === "string" ? data.trim() : undefined;
-  return text && text.length <= 300 ? text : undefined;
-}
 
 /** Refresh this far before expiry, so a token cannot lapse mid-playlist. */
 const EXPIRY_MARGIN_MS = 60_000;
