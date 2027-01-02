@@ -5,7 +5,14 @@ import { SPOTIFY_PLAYLIST_SCOPES } from "@underscore/shared";
 
 import { FIXTURE_BOOKS, type FixtureBook } from "./catalog";
 import { FIXTURE_SPOTIFY_IMAGES, readerSpotify } from "./spotify-user";
-import { FIXTURE_ANCHORS, parseSearchQuery, toSpotifyTrack } from "./tracks";
+import {
+  PREMIUM_REFUSAL,
+  REFUSED_BOOK_ID,
+  anchorsForBook,
+  parseSearchQuery,
+  spotifyCatalogue,
+  toSpotifyTrack,
+} from "./tracks";
 
 /**
  * The third-party edge of the e2e stack: Google Books, Claude and Spotify, served from
@@ -23,7 +30,8 @@ import { FIXTURE_ANCHORS, parseSearchQuery, toSpotifyTrack } from "./tracks";
  *
  * Spotify's client-credentials token and catalogue search are here too, which is what
  * lets generation run to completion: the bookshelf specs need saved playlists, and a
- * playlist only exists once its anchors resolve. The user-level side — creating a
+ * playlist only exists once its anchors resolve — or, once a spec has had search refused,
+ * once the generator ships Claude's list unresolved instead. The user-level side — creating a
  * playlist in the reader's account, filling it and renaming it — is fixtured below on
  * the state in `spotify-user.ts`, which holds enough to tell a created playlist from a
  * filled one from a renamed one, plus a control surface under `/e2e/` for the specs to
@@ -43,6 +51,15 @@ function sendJson(res: ServerResponse, status: number, body: unknown) {
     "Content-Length": Buffer.byteLength(payload),
   });
   res.end(payload);
+}
+
+/** Spotify answers a refused app in plain text, which is what `refusalDetail` reads. */
+function sendText(res: ServerResponse, status: number, body: string) {
+  res.writeHead(status, {
+    "Content-Type": "text/plain; charset=utf-8",
+    "Content-Length": Buffer.byteLength(body),
+  });
+  res.end(body);
 }
 
 /** Only the fields `server/src/connectors/googleBooks.ts` reads. */
@@ -100,12 +117,13 @@ function isAnchorRequest(body: MessagesRequest) {
 }
 
 /**
- * The same thirty anchors every time, under whichever title the book carries. A book
+ * The same thirty anchors every time, under whichever title the book carries — bar the
+ * one book that gets a set of its own, so a refused catalogue can be scoped to it. A book
  * with no `playlistName` answers without one, which is the path `defaultPlaylistName`
  * exists for — and the reason `name` is optional on the response schema.
  */
 function anchorTracks(book?: FixtureBook) {
-  return { name: book?.playlistName, tracks: FIXTURE_ANCHORS };
+  return { name: book?.playlistName, tracks: anchorsForBook(book?.googleBooksId) };
 }
 
 function handleMessages(res: ServerResponse, raw: string) {
@@ -235,6 +253,12 @@ const server = createServer(async (req, res) => {
   // the generator learns a suggested track does not exist.
   if (req.method === "GET" && url.pathname === "/search") {
     const anchor = parseSearchQuery(url.searchParams.get("q") ?? "");
+    // What Spotify answers every Web API call with while the account owning the app has
+    // no Premium: a 403 in plain text, catalogue search included.
+    if (anchor && spotifyCatalogue.refuses(anchor)) {
+      sendText(res, 403, PREMIUM_REFUSAL);
+      return;
+    }
     sendJson(res, 200, { tracks: { items: anchor ? [toSpotifyTrack(anchor)] : [] } });
     return;
   }
@@ -321,6 +345,15 @@ const server = createServer(async (req, res) => {
   const oneE2ePlaylist = url.pathname.match(/^\/e2e\/spotify\/playlists\/([^/]+)$/);
   if (oneE2ePlaylist && req.method === "DELETE") {
     sendJson(res, 200, { deleted: readerSpotify.forget(decodeURIComponent(oneE2ePlaylist[1])) });
+    return;
+  }
+
+  // Only the refusable book's anchors 403, whatever this is set to, so a generation in
+  // another worker keeps resolving while it is on.
+  if (req.method === "POST" && url.pathname === "/e2e/spotify/refuse-catalogue") {
+    const { refused } = JSON.parse((await readBody(req)) || "{}") as { refused?: boolean };
+    spotifyCatalogue.refuse(refused ?? true);
+    sendJson(res, 200, { refused: refused ?? true, book: REFUSED_BOOK_ID });
     return;
   }
 

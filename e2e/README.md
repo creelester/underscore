@@ -65,6 +65,17 @@ imported by the fixture server and by the specs, so the two cannot drift. Titles
 invented on purpose: a real one would let a run that had escaped to the live API
 still look like it passed. Add a book there, not in a spec.
 
+One book is suggested anchors of its own — `REFUSED_BOOK_ID` / `REFUSED_ANCHORS`,
+Cinder Lake Variations — and it exists so that `POST /e2e/spotify/refuse-catalogue`
+can make catalogue search answer **that** generation the 403 (plain text, Spotify's
+own words) it answers every call with while the account owning the app has no
+Premium. The refusal is matched on those thirty names rather than on the search path,
+because the fixture server is one process shared by every worker: a refusal keyed on
+nothing would 403 whichever other generation was in flight beside the spec that asked
+for it. `spotify-refusal.spec.ts` sets it through a fixture that clears it in
+teardown, and asserts what the reader gets — Claude's list, saved, instead of an
+error screen.
+
 A book carries two genre labels on purpose. `categories` is Google's input, and
 `displayGenre` is what `genresFromCategories()` leaves of it — the label a search
 row and book detail show. `analysis.genre` is Claude's own read, typed as the
@@ -94,17 +105,18 @@ what it named: a rename that quietly re-pushed the tracks shows up as a
 `replaces` the spec did not ask for. A spec seeds a token of its own, so parallel
 workers never see each other's playlists.
 
-The same module backs a small control surface, namespaced under `/e2e/` so it can
-never shadow a Spotify path:
+That module, and `fixtures/tracks.ts` for the last row, back a small control surface
+namespaced under `/e2e/` so it can never shadow a Spotify path:
 
 | request                                   | what it is for                                 |
 | ----------------------------------------- | ---------------------------------------------- |
 | `GET /e2e/spotify/playlists?token=…`      | what that reader's token created, in order     |
 | `DELETE /e2e/spotify/playlists/:id`       | the reader deleting it in Spotify; next sync 404s |
 | `POST /e2e/spotify/revoke {token,status}` | make Spotify answer that token 401 or 403      |
+| `POST /e2e/spotify/refuse-catalogue {refused}` | 403 every catalogue search for the refusable book's anchors |
 
 `music-connector.spec.ts` reads it through a `spotify` fixture rather than calling
-those paths inline.
+those paths inline, and `spotify-refusal.spec.ts` through a `refuseCatalogue` one.
 
 The reader's consent handshake is fixtured as well, because it is ours rather than
 Better Auth's: `beginSpotifyAuth` builds the authorize URL from
